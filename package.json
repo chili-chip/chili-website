@@ -4,7 +4,10 @@
   "private": true,
   "description": "Source of chilichip.eu, the ChiliChip website: blog, docs and game pages, built with Hugo and the Blowfish theme.",
   "scripts": {
-    "dev": "hugo server --minify -D -E -F"
+    "dev": "hugo server --minify -D -E -F",
+    "test": "node --test \"scripts/**/*.test.mjs\"",
+    "model:build": "node scripts/console-model/build.mjs",
+    "model:posters": "node scripts/console-model/posters.mjs"
   },
   "repository": {
     "type": "git",
@@ -17,5 +20,12 @@
   "homepage": "https://chilichip.eu",
   "dependencies": {
     "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "meshoptimizer": "1.3.0",
+    "playwright": "1.63.0"
   }
 }

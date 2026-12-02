@@ -1,12 +1,11 @@
 // Interactive 3D chilichip console for the landing page hero.
-// Port of the console stage on the chili platform landing page
-// (chili-platform-frontend src/app/features/landing/console-stage.ts and console-model.ts),
-// so both sites show the same model, lighting and screen animation.
+// Lighting and screen animation follow the console stage on the chili platform
+// landing page (chili-platform-frontend src/app/features/landing/console-stage.ts).
+// The model is the latest released board, built by scripts/console-model/build.mjs.
 // The hero image stays underneath as the fallback when WebGL or the model is unavailable.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { addScreenTexture, loadConsoleModel } from './console-model.js';
 
-const MODEL_URL = '/models/vgc-zero.glb';
 /** Space Fighters TURBO gameplay: 150 frames of 128x128 in a 15 column sprite sheet. */
 const SCREEN_SHEET_URL = '/models/console-screen.png';
 const SCREEN_FRAME_SIZE = 128;
@@ -56,7 +55,7 @@ async function mount(stage) {
 
   let root;
   try {
-    root = await loadVgcZeroModel();
+    root = await loadConsole();
   } catch {
     renderer.dispose();
     return;
@@ -166,55 +165,19 @@ async function mount(stage) {
   requestAnimationFrame(frame);
 }
 
-async function loadVgcZeroModel() {
-  const loader = new GLTFLoader();
-  const [gltf, screen] = await Promise.all([loader.loadAsync(MODEL_URL), loadScreenTexture()]);
+async function loadConsole() {
+  const [model, screen] = await Promise.all([loadConsoleModel(), loadScreenTexture()]);
+  addScreenTexture(model.parts, model.screen, screen);
 
   const root = new THREE.Group();
   const scaled = new THREE.Group();
   const offset = new THREE.Group();
   const orient = new THREE.Group();
   orient.rotation.set(Math.PI / 2 - 0.35, 0.55, 0);
-  orient.add(gltf.scene);
+  orient.add(model.scene);
   offset.add(orient);
   scaled.add(offset);
   root.add(scaled);
-
-  const displays = [];
-  root.traverse((object) => {
-    if (!object.isMesh) {
-      return;
-    }
-    const mesh = object;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.frustumCulled = false;
-    mesh.geometry.computeVertexNormals();
-
-    const sourceMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    const nextMaterials = sourceMaterials.map((material) => {
-      const color =
-        material instanceof THREE.MeshStandardMaterial
-          ? material.color.clone()
-          : new THREE.Color(0x6f7d96);
-      color.offsetHSL(0, 0.04, 0.14);
-      return new THREE.MeshStandardMaterial({
-        color,
-        metalness: 0.12,
-        roughness: 0.62,
-        dithering: false,
-        side: THREE.FrontSide,
-      });
-    });
-    mesh.material = nextMaterials.length === 1 ? nextMaterials[0] : nextMaterials;
-    if (isDisplayMesh(mesh)) {
-      displays.push(mesh);
-    }
-  });
-
-  for (const display of displays) {
-    createScreenOverlay(display, screen);
-  }
 
   root.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(orient);
@@ -226,51 +189,6 @@ async function loadVgcZeroModel() {
   scaled.scale.setScalar(TARGET_SIZE / maxDim);
   root.updateMatrixWorld(true);
   return root;
-}
-
-function isDisplayMesh(mesh) {
-  mesh.geometry.computeBoundingBox();
-  const box = mesh.geometry.boundingBox;
-  if (!box) {
-    return false;
-  }
-  const size = box.getSize(new THREE.Vector3());
-  const [thin, mid, long] = [size.x, size.y, size.z].sort((a, b) => a - b);
-  return thin < mid * 0.2 && mid / long > 0.85 && mid > 15;
-}
-
-function createScreenOverlay(mesh, texture) {
-  mesh.geometry.computeBoundingBox();
-  const box = mesh.geometry.boundingBox;
-  if (!box) {
-    return;
-  }
-  const size = box.getSize(new THREE.Vector3());
-  const center = box.getCenter(new THREE.Vector3());
-  const axes = ['x', 'y', 'z'];
-  axes.sort((a, b) => size[b] - size[a]);
-  const [uAxis, vAxis, thinAxis] = axes;
-  const inset = 0.92;
-  const overlay = new THREE.Mesh(
-    new THREE.PlaneGeometry(size[uAxis] * inset, size[vAxis] * inset),
-    new THREE.MeshBasicMaterial({
-      map: texture,
-      toneMapped: false,
-      side: THREE.DoubleSide,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-    }),
-  );
-  overlay.position.copy(center);
-  overlay.position[thinAxis] = box.max[thinAxis] + Math.max(size[thinAxis] * 0.35, 0.2);
-  overlay.renderOrder = 2;
-  if (thinAxis === 'x') {
-    overlay.rotation.y = Math.PI / 2;
-  } else if (thinAxis === 'y') {
-    overlay.rotation.x = -Math.PI / 2;
-  }
-  mesh.add(overlay);
 }
 
 async function loadScreenTexture() {
