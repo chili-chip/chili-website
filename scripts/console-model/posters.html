@@ -1,0 +1,69 @@
+<!doctype html>
+<!-- Render page for posters.mjs. Not part of the site. -->
+<meta charset="utf-8">
+<style>html, body { margin: 0; background: transparent; } canvas { display: block; }</style>
+<script type="importmap">
+  { "imports": { "three": "/three/build/three.module.js", "three/examples/jsm/": "/three/examples/jsm/" } }
+</script>
+<canvas width="1600" height="1200"></canvas>
+<script type="module">
+  import * as THREE from 'three';
+  import { loadConsoleModel, addScreenTexture, explode } from '/js/console-model.js';
+
+  try {
+    const canvas = document.querySelector('canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    const { scene: model, parts, screen } = await loadConsoleModel('/models/console.glb');
+    const sheet = new Image();
+    sheet.src = '/models/console-screen.png';
+    await sheet.decode();
+    const frame = document.createElement('canvas');
+    frame.width = frame.height = 128;
+    frame.getContext('2d').drawImage(sheet, 0, 0, 128, 128, 0, 0, 128, 128);
+    const texture = new THREE.CanvasTexture(frame);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.magFilter = THREE.NearestFilter;
+    addScreenTexture(parts, screen, texture);
+
+    // KiCad's board lies in the XZ plane; stand it up and turn it three quarters.
+    const turn = new THREE.Group();
+    turn.add(model);
+    turn.rotation.set(Math.PI / 2 - 0.35, 0.55, 0, 'YXZ');
+    const scene = new THREE.Scene();
+    scene.add(turn);
+    scene.add(new THREE.AmbientLight(0xc5cedd, 0.75));
+    const key = new THREE.DirectionalLight(0xfff6ee, 3.6);
+    key.position.set(2.8, 4.6, 4.2);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0xff3b3b, 1.15);
+    rim.position.set(-3.5, 1.6, -2.4);
+    scene.add(rim);
+    const fill = new THREE.DirectionalLight(0x7dffb3, 0.5);
+    fill.position.set(-2.2, 0.4, 3.2);
+    scene.add(fill);
+
+    const camera = new THREE.PerspectiveCamera(30, canvas.width / canvas.height, 0.001, 100);
+    window.renderPoster = (amount) => {
+      explode(parts, amount);
+      model.position.set(0, 0, 0);
+      turn.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(turn);
+      const sphere = box.getBoundingSphere(new THREE.Sphere());
+      const distance = sphere.radius / Math.sin((camera.fov * Math.PI) / 360) * 0.8;
+      camera.position.copy(sphere.center).add(new THREE.Vector3(0, sphere.radius * 0.2, distance));
+      camera.near = distance / 100;
+      camera.far = distance * 10;
+      camera.updateProjectionMatrix();
+      camera.lookAt(sphere.center);
+      renderer.render(scene, camera);
+    };
+    window.posterReady = true;
+  } catch (error) {
+    window.posterError = String(error?.stack ?? error);
+  }
+</script>

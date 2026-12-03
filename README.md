@@ -6,7 +6,7 @@ Source of [chilichip.eu](https://chilichip.eu): the blog, the docs and the game 
 
 - **Hugo extended 0.167.0.** CI builds with 0.167.0 (`.github/workflows/pages.yml`). The lower bound comes from `config/_default/module.toml` (`min = "0.167.0"`), the upper bound from the pinned Blowfish theme v3.9.0 (`max = "0.167.0"` in `themes/blowfish/config.toml`); outside that range Hugo warns that the theme is not compatible. Newer Hugo releases build the site too, but wait for a Blowfish release that supports them before moving CI. Get it from the [Hugo releases page](https://github.com/gohugoio/hugo/releases) (`hugo_extended_0.167.0_*`), or see [Install Hugo](https://gohugo.io/installation/). Check with `hugo version`: the output must contain `+extended`.
 - **Git**, to fetch the theme submodule.
-- **Node.js 26 with npm 12** (as CI: `npm install --global npm@12`; CI takes the exact version from `ci/npm/package-lock.json`, which Dependabot keeps current). `npm ci` installs three.js, which Hugo bundles into the 3D console on the landing page (`assets/js/console-stage.js`). Without it the build fails.
+- **Node.js 26 with npm 12** (as CI: `npm install --global npm@12`; CI takes the exact version from `ci/npm/package-lock.json`, which Dependabot keeps current). `npm ci` installs three.js, which Hugo bundles into the 3D console on the landing page (`assets/js/console-stage.js`), and the tools that build the console model. Without it the build fails.
 
 ## Run locally
 
@@ -55,6 +55,47 @@ Embed a game (its web build is usually hosted on GitHub Pages of the game's repo
 ```md
 {{< game-iframe url="https://snek-game.chilichip.eu/" width="600" height="600" title="Snek" >}}
 ```
+
+## Console 3D model
+
+The 3D console on the landing page (and the coming console page, [#127](https://github.com/chili-chip/chili-website/issues/127)) is built from a released board of [vgc-zero-hardware](https://github.com/chili-chip/vgc-zero-hardware). Nobody edits it by hand.
+
+```sh
+npm run model:build -- v3.0.0   # a release tag, never a branch
+npm run model:posters           # still images for devices without WebGL
+npm test                        # checks module names and the size budget
+```
+
+```mermaid
+flowchart LR
+  tag[hardware release tag] --> fetch[vgc-zero.glb + .kicad_pcb at the tag]
+  fetch --> names[name one node per module]
+  names --> opt[simplify, quantize, meshopt]
+  opt --> glb[static/models/console.glb]
+  glb --> posters[assets/img/console/poster-*.png]
+```
+
+| File | What it is |
+| --- | --- |
+| `scripts/console-model/build.mjs` | Fetches the KiCad export and PCB at the tag, names the modules, compresses the meshes. Writes `static/models/console.glb` and `console.json` (tag, size, KiCad reference of each module). |
+| `scripts/console-model/modules.mjs` | Which footprint is which module. The node names are a contract with the page. |
+| `assets/js/console-model.js` | Loads the model in the browser: parts by name, the screen, `explode()`. |
+| `scripts/console-model/posters.mjs` | Renders the assembled and exploded stills with headless Chromium (`npx playwright install chromium` once, or set `CHROMIUM_PATH`). |
+
+Node names in the model:
+
+| Node | Part | KiCad (v3.0.0) |
+| --- | --- | --- |
+| `display` | display module | U4 |
+| `buttons` | buttons module | U5 |
+| `brain` | RP2350-Plus | U1 |
+| `audio` | audio module | U2 |
+| `radio` | radio module | U3 |
+| `utility` | utility module | U6 |
+| `battery` | LiPo battery | BT1 |
+| `board` | main board and small parts | |
+
+The model has no normals; the page uses flat shading. The hero budget is 600 KB (v3.0.0: 345 KB, from a 12 MB KiCad export). `npm test` fails if a module is missing or the file is over budget.
 
 ## Deploy
 
