@@ -59,7 +59,10 @@ export async function loadConsoleModel(url = MODEL_URL) {
  */
 function restyle(material) {
   const color = material.color ? material.color.clone() : new THREE.Color(0x6f7d96);
-  color.offsetHSL(0, 0.04, 0.14);
+  // The panel added by the model build is meant to stay dark.
+  if (!['panel', 'screen'].includes(material.name)) {
+    color.offsetHSL(0, 0.04, 0.14);
+  }
   return new THREE.MeshStandardMaterial({
     color,
     metalness: 0.12,
@@ -99,33 +102,34 @@ function findScreen(display) {
 }
 
 /**
- * Put a texture on the screen as a plane just above it, a child of the
- * display module so it follows the module when exploded.
+ * Put a texture on the screen as a square plane just above it (games are
+ * square), a child of the display module so it follows the module when
+ * exploded. Faces the board's front with the image's top towards the board's
+ * top edge.
  */
 export function addScreenTexture(parts, screen, texture) {
   if (!screen) {
     return null;
   }
+  const display = parts.get('display');
   const { box, axes } = screen;
   const size = box.getSize(new THREE.Vector3());
-  const center = box.getCenter(new THREE.Vector3());
   const [thinAxis, vAxis, uAxis] = axes;
-  const inset = 0.92;
+  const side = Math.min(size[uAxis], size[vAxis]) * 0.96;
   const plane = new THREE.Mesh(
-    new THREE.PlaneGeometry(size[uAxis] * inset, size[vAxis] * inset),
-    new THREE.MeshBasicMaterial({ map: texture, toneMapped: false, side: THREE.DoubleSide }),
+    new THREE.PlaneGeometry(side, side),
+    new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }),
   );
-  plane.position.copy(center);
+  plane.position.copy(box.getCenter(new THREE.Vector3()));
   plane.position[thinAxis] = box.max[thinAxis] + size[thinAxis] * 0.5 + 1e-4;
-  if (thinAxis === 'x') {
-    plane.rotation.y = Math.PI / 2;
-  } else if (thinAxis === 'y') {
-    // KiCad's front faces +y with the board's top edge towards -z.
-    plane.rotation.x = Math.PI / 2;
-    plane.scale.x = -1;
-  }
+  // In KiCad's glTF space the front faces +y and the board's top edge is -z:
+  // turning the plane -90 degrees about x maps its normal to +y and its up to -z.
+  const facing = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+  const displayTurn = new THREE.Quaternion();
+  display.matrixWorld.decompose(new THREE.Vector3(), displayTurn, new THREE.Vector3());
+  plane.quaternion.copy(displayTurn.invert().multiply(facing));
   plane.renderOrder = 2;
-  parts.get('display').add(plane);
+  display.add(plane);
   return plane;
 }
 

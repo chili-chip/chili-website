@@ -1,7 +1,7 @@
 {
   "tag": "v3.0.0",
   "source": "https://github.com/chili-chip/vgc-zero-hardware/tree/v3.0.0",
-  "bytes": 353600,
+  "bytes": 343868,
   "modules": {
     "buttons": "U5",
     "display": "U4",
