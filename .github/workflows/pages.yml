@@ -59,6 +59,10 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      # Unit tests and the console model check (module names, size budget)
+      - name: Test
+        run: npm test
+
       # Previews use root-relative links, so they work on the preview hostname
       - name: Build with Hugo
         env:
