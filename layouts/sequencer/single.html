@@ -6,7 +6,9 @@
 {{ $p := .Params }}
 {{ partial "product-page/styles.html" "css/sequencer.css" }}
 
-<article class="mp" data-sequencer>
+{{ $alg := site.Params.fingerprintAlgorithm | default "sha512" }}
+{{ $firmware := resources.Get "js/sequencer/firmware/chili-loop.wasm" | resources.Fingerprint $alg }}
+<article class="mp" data-sequencer data-firmware="{{ $firmware.RelPermalink }}">
   <div class="mp-tour">
     {{/* The picture shows until the 3D model is ready, and stays when WebGL is unavailable */}}
     <div class="mp-stage" data-stage data-pose="hero" data-colour="chili" data-model="{{ "models/sequencer.glb" | relURL }}">
@@ -45,7 +47,7 @@
               <button type="button" data-wheel="-1">Wheel down</button>
               <button type="button" data-wheel="1">Wheel up</button>
               <button type="button" data-press="write" aria-pressed="false">Write</button>
-              <button type="button" data-press="track" aria-pressed="false">Track</button>
+              <button type="button" data-press="track">Track</button>
             </div>
             <p class="mp-note sq-script">Press Write to turn the keys into a little piano and play along. Press Track and a key from 1 to 8 to pick another sound.</p>
           {{ else if eq .controls "sample" }}
@@ -86,7 +88,7 @@
           <div class="sq-loops" role="group" aria-label="Loops to start from">
             {{ range .loops }}<button type="button" data-load="{{ .id }}">{{ .label }}</button>{{ end }}
           </div>
-          <label class="sq-slider">Tempo <input type="range" min="60" max="200" step="4" value="108" data-tempo><output data-tempo-value>108</output></label>
+          <label class="sq-slider">Tempo <input type="range" min="60" max="200" value="108" data-tempo><output data-tempo-value>108</output></label>
           <button type="button" class="sq-share" data-share>{{ .share }}</button>
         </div>
         <input class="sq-link" type="text" readonly hidden data-share-link aria-label="Link to your loop">
@@ -100,7 +102,7 @@
   {{ partial "product-page/end.html" . }}
 </article>
 
-{{ $opts := dict "minify" hugo.IsProduction "format" "esm" "targetPath" "js/sequencer.js" }}
-{{ $script := resources.Get "js/sequencer/index.js" | js.Build $opts | resources.Fingerprint (site.Params.fingerprintAlgorithm | default "sha512") }}
+{{ $opts := dict "minify" hugo.IsProduction "format" "esm" "targetPath" "js/sequencer.js" "externals" (slice "node:module") }}{{/* the firmware can also run in Node */}}
+{{ $script := resources.Get "js/sequencer/index.js" | js.Build $opts | resources.Fingerprint $alg }}
 <script type="module" src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}"></script>
 {{ end }}

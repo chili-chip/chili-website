@@ -126,35 +126,29 @@ Then make new pictures: `content/music-player/player.png` (shown before the 3D l
 | `content/sequencer/index.md` | All copy. Update `specs`, `status` and `faq` here as the project moves. |
 | `layouts/sequencer/single.html` | The page. |
 | `assets/css/sequencer.css` | The pattern grid and the controls. |
-| `assets/js/sequencer/loop.js` | The tracks, what each key does and the text form of a loop. No drawing or sound, tested by `loop.test.mjs`. |
+| `assets/js/sequencer/firmware/` | The toy's real firmware as WebAssembly, from the `chili-loop` project (`firmware/web/`). Copied as is: change it there, not here. |
+| `assets/js/sequencer/toy.js` | What the page adds around the firmware: taps, tracks, tempo and the text form of a loop. `toy.test.mjs` runs against the real firmware. |
 | `assets/js/sequencer/loops.js` | The loops you can start from. |
-| `assets/js/sequencer/synth.js`, `samples.js` | All sounds, made in code with Web Audio. No sound files. |
-| `assets/js/sequencer/recorder.js` | Records from the microphone. Nothing is uploaded. |
-| `assets/js/sequencer/screen.js` | Draws the 72×40 screen. |
+| `assets/js/sequencer/samples.js` | The built-in samples, made in code. No sound files. |
+| `assets/js/sequencer/microphone.js` | Streams the microphone to the toy. Nothing is uploaded. |
 | `assets/js/sequencer/model.js` | Poses, opened view and colours of the 3D model. |
 | `static/models/sequencer.glb` | The model. |
 
 ```mermaid
 flowchart LR
-  keys[Keys on the model,<br>pattern grid, keyboard] --> loop[loop.js]
-  link[Shared link] <--> loop
-  loop --> screen[screen.js] --> stage[stage.js]
-  loop -->|key lights| stage
-  loop --> synth[synth.js] --> speaker((Sound))
-  mic((Microphone)) --> recorder[recorder.js] -->|sample slot 1| synth
+  keys[Keys on the model,<br>pattern grid, keyboard] --> toy[toy.js]
+  link[Shared link] <--> toy
+  mic((Microphone)) --> microphone[microphone.js] --> firmware
+  toy --> firmware[firmware/<br>WebAssembly]
+  firmware -->|screen and key lights| stage[stage.js]
+  firmware --> speaker((Sound))
 ```
 
-The controls follow the firmware plan: eight tracks (kick, snare, hat, clap, bass, lead, sample A as pads, sample B as notes) of 16 steps.
+The firmware decides what each key does. The page differs in one thing: a tap on SHIFT holds it until the next key.
 
-| Key | What it does | After SHIFT |
-| --- | --- | --- |
-| 1 to 16 | Turn a step on or off. In WRITE: play a note. In TRACK: pick a track. | |
-| PLAY | Start or stop | |
-| WRITE | Play live, into the loop while it runs | Echo on or off |
-| TRACK | Pick a track with 1 to 8 | Clear the track |
-| Wheel | Note of the step placed last. On drums: tuning. | Tempo |
+**A new firmware build:** copy `chili-loop.js`, `chili-loop.wasm`, `loop.js` and `player.js` into `assets/js/sequencer/firmware/` and run `npm test`.
 
-**Shared links** look like `/sequencer/#loop=108.1.77777777.0---0---…`: tempo, echo, the tuning of each track (7 is neutral), then 16 characters per track. A character is a note in hex, or `-` for an empty step. Recordings are not in the link.
+**Shared links** look like `/sequencer/#loop=108.0---0---…`: the tempo, then 16 characters per track. A character is a note (0 to 36 as `0-9a-zA`) or `-` for an empty step. Recordings are not in the link.
 
 **The model** follows the same rules as the [music player's](#change-the-model). Its nodes are listed in `model.js`; `ring` and `eyelet_nut` are optional. The materials that change colour are `shell`, `panel`, `key`, `fn`, `label` and `mark`.
 
