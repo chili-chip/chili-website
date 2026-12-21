@@ -96,11 +96,11 @@ specs:
   text: "These are design targets. We have not measured any of them on a real player yet."
   items:
     - name: "Size"
-      value: "32 × 54 mm, about 15\u00a0mm thick without the clip"
+      value: "32 × 54 × 14.5\u00a0mm, without the clip"
     - name: "Screen"
       value: "0.85″ colour, 128 × 128 pixels"
     - name: "Battery"
-      value: "Rechargeable and replaceable, size not final"
+      value: "500 mAh, rechargeable and replaceable"
     - name: "Play time"
       value: "To be measured on the first prototype"
     - name: "Sound out"
