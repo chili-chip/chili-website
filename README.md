@@ -91,7 +91,7 @@ Run the tests with `npm test`.
 Replace `static/models/music-player.glb`. The page finds parts by name, so the file needs:
 
 - **Axes:** front to +Z, up is +Y, body centred on the origin, real size in metres.
-- **Nodes:** `shell_front`, `shell_back`, `display`, `screen`, `board`, `battery`, `clip`, `wheel` (origin on its axis), `hold`, `key_play`, `key_prev`, `key_next`, `key_back`, `key_heart`.
+- **Nodes:** `shell_front`, `shell_back`, `display`, `screen`, `board`, `battery`, `clip`, `screw_1`, `screw_2`, `wheel` (origin on its axis), `hold`, `key_play`, `key_prev`, `key_next`, `key_back`, `key_heart`.
 - **Materials that change colour:** `shell`, `keys`, `glyph`, `glyph_play`, `mark`.
 
 Compress it first:

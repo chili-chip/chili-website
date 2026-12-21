@@ -1,5 +1,5 @@
 // The 3D player. The model is static/models/music-player.glb, with one named node per part:
-// shell_front, shell_back, display, screen, board, battery, clip, wheel, hold and key_*.
+// shell_front, shell_back, display, screen, board, battery, clip, screw_1, screw_2, wheel, hold and key_*.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -12,12 +12,13 @@ const POSES = {
   jack: { x: 0.95, y: 0.42, z: 0, fit: [54, 64] },
   clip: { x: 0.1, y: 2.55, z: 0.06, fit: [52, 74] },
   sync: { x: 0.02, y: 0.3, z: -0.04, fit: [46, 70] },
-  inside: { x: 0.24, y: -0.98, z: 0, fit: [134, 98], open: 1 },
+  inside: { x: 0.24, y: -0.98, z: 0, fit: [140, 98], open: 1 },
   colour: { x: 0.12, y: 0.55, z: -0.08, fit: [52, 74] },
 };
 
 /** How far each part moves along the player's depth when it opens, in mm. */
-const OPEN = { shell_front: 45, display: 26, screen: 26, wheel: 5, board: 5, battery: -14, hold: -33, shell_back: -33, clip: -52 };
+const OPEN = { shell_front: 52, display: 25, screen: 25, wheel: 5, board: 5, battery: -14, hold: -33, shell_back: -33, screw_1: -44, screw_2: -44, clip: -54 };
+const KEY = /^key_[a-z]+$/;
 const KEY_TRAVEL = 0.7;
 
 export const COLOURS = {
@@ -40,7 +41,7 @@ export async function createStage({ canvas, screenCanvas, modelUrl, labels, redu
   const room = new THREE.PMREMGenerator(renderer);
   scene.environment = room.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.4;
-  const key = new THREE.DirectionalLight(0xffffff, 2.2);
+  const key = new THREE.DirectionalLight(0xffffff, 1.6);
   key.position.set(60, 90, 140);
   const rim = new THREE.DirectionalLight(0xffffff, 1.4);
   rim.position.set(-90, 40, -90);
@@ -57,7 +58,7 @@ export async function createStage({ canvas, screenCanvas, modelUrl, labels, redu
   const materials = {};
   model.updateMatrixWorld(true);
   gltf.scene.traverse((object) => {
-    if (object.name in OPEN || object.name.startsWith('key_')) {
+    if (object.name in OPEN || KEY.test(object.name)) {
       // Parts move in their parent's units, whatever scale the export used
       const unit = object.parent.getWorldScale(new THREE.Vector3()).z;
       parts[object.name] = { object, home: object.position.z, unit, push: 0 };
@@ -167,7 +168,7 @@ export async function createStage({ canvas, screenCanvas, modelUrl, labels, redu
     );
     raycaster.setFromCamera(at, camera);
     for (let object = raycaster.intersectObject(model, true)[0]?.object; object; object = object.parent) {
-      if (/^(key_|wheel$|hold$)/.test(object.name)) {
+      if (KEY.test(object.name) || object.name === 'wheel' || object.name === 'hold') {
         return object.name;
       }
     }

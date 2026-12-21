@@ -25,15 +25,15 @@ steps:
     controls: true
   - pose: "jack"
     title: "A headphone jack, on purpose."
-    text: "Plug in and the sound moves from Bluetooth to the wire. The slider next to the jack locks the keys, so your pocket can't skip a song."
+    text: "Plug in and the sound moves from Bluetooth to the wire. The slider on the side locks the keys, so your pocket can't skip a song."
   - pose: "clip"
     title: "Clip it on and forget it."
-    text: "A sleeve, a strap, a waistband. We expect it to weigh about 38\u00a0grams. The steel clip slides off when you want the player flat."
+    text: "A sleeve, a strap, a waistband. The steel clip holds on, and it slides off when you want the player flat."
   - pose: "sync"
     title: "Syncs at home. Plays anywhere."
     text: "While it charges, it fetches new music from your Jellyfin server over Wi-Fi. Outside, Wi-Fi stays off. Your plays and likes go back to the server next time you are home."
   - pose: "inside"
-    title: "Four screws and you're in."
+    title: "Two screws and you're in."
     text: "The battery is on a plug, so you can replace it when it wears out. We plan to publish the board, the case and the firmware, like everything else we make."
     parts: true
   - pose: "colour"
@@ -72,7 +72,6 @@ size:
   text: "Stand it beside a bank card and the two are the same height."
   width: 32
   height: 54
-  depth: 13
 
 card:
   title: "How much fits on a card?"
@@ -97,15 +96,13 @@ specs:
   text: "These are design targets. We have not measured any of them on a real player yet."
   items:
     - name: "Size"
-      value: "32 × 54 × 13 mm, plus 3\u00a0mm for the clip"
+      value: "32 × 54 mm, about 15\u00a0mm thick without the clip"
     - name: "Screen"
       value: "0.85″ colour, 128 × 128 pixels"
-    - name: "Play time, wired"
-      value: "About 20 hours, estimated"
-    - name: "Play time, Bluetooth"
-      value: "About 15 hours, estimated"
     - name: "Battery"
-      value: "650 mAh, replaceable"
+      value: "Rechargeable and replaceable, size not final"
+    - name: "Play time"
+      value: "To be measured on the first prototype"
     - name: "Sound out"
       value: "3.5 mm jack, Bluetooth (SBC)"
     - name: "Files"
