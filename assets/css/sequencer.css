@@ -1,0 +1,68 @@
+/* Parts that only the sequencer page has. The rest is in product-page.css. */
+
+/* Things that need the script but not the 3D model */
+.mp:not(.is-playable) .sq-script { display: none; }
+
+.sq-keys, .sq-loops { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.sq-keys button, .sq-loops button, .sq-share {
+  min-height: 3rem;
+  padding: 0.4rem 1rem;
+  border: 0;
+  background: var(--mp-surface);
+  box-shadow: inset 0 0 0 1px var(--mp-line);
+  color: var(--mp-text);
+  font: 500 0.85rem/1.2 'IBM Plex Mono', ui-monospace, monospace;
+  cursor: pointer;
+}
+.sq-keys button:hover, .sq-loops button:hover, .sq-share:hover { box-shadow: inset 0 0 0 1px var(--mp-text); }
+.sq-keys button:active, .sq-loops button:active, .sq-share:active { background: var(--mp-line); }
+.sq-keys [aria-pressed='true'] { background: var(--mp-text); color: var(--mp-bg); }
+
+.sq-slider { display: flex; align-items: center; gap: 0.9rem; font: 500 0.95rem/1.2 'IBM Plex Mono', ui-monospace, monospace; }
+.sq-slider input { width: min(22rem, 60vw); height: 2.75rem; margin: 0; accent-color: var(--mp-chili); }
+.sq-slider output { min-width: 3ch; }
+.sq-tools .sq-slider input { width: 9rem; }
+
+/* The pattern grid. Track colours are the lights of the toy (Sweetie 16), so it stays dark in both themes. */
+.sq-grid { background: #07080c; color: #f4f1ea; --mp-text: #f4f1ea; --mp-bg: #07080c; --mp-surface: #10131a; --mp-line: #262c38; --mp-muted: #9aa3b5; --mp-link: #6fe33a; }
+.sq-grid .mp-wrap { display: grid; gap: 2.5rem; padding-block: clamp(4rem, 9vw, 8rem); }
+.sq-grid-intro { display: grid; gap: 1rem; }
+.sq-rows { display: grid; gap: 0.4rem; }
+.sq-row { display: grid; grid-template-columns: 6.5rem repeat(16, minmax(0, 1fr)); gap: 0.4rem; align-items: center; }
+.sq-row span { font: 500 0.85rem/1.2 'IBM Plex Mono', ui-monospace, monospace; }
+.sq-row button { position: relative; height: 3rem; padding: 0; border: 0; background: #1a1e28; cursor: pointer; }
+.sq-row button:nth-of-type(4n + 1) { background: #2a303d; }
+.sq-row button:hover { box-shadow: inset 0 0 0 1px #9aa3b5; }
+/* Higher notes stand taller */
+.sq-row button::before { content: ''; position: absolute; inset: auto 0 0; height: calc(var(--note, 1) * 100%); }
+.sq-row [aria-pressed='true']::before { background: var(--track); }
+.sq-row .is-now { box-shadow: inset 0 0 0 2px #f4f1ea; }
+.sq-row .is-now[aria-pressed='true']::before { background: #f4f1ea; }
+.sq-row:nth-child(1) { --track: #b13e53; }
+.sq-row:nth-child(2) { --track: #ef7d57; }
+.sq-row:nth-child(3) { --track: #ffcd75; }
+.sq-row:nth-child(4) { --track: #a7f070; }
+.sq-row:nth-child(5) { --track: #41a6f6; }
+.sq-row:nth-child(6) { --track: #73eff7; }
+.sq-row:nth-child(7) { --track: #3b5dc9; }
+.sq-row:nth-child(8) { --track: #38b764; }
+
+.sq-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
+.sq-link { width: 100%; padding: 0.75rem; border: 1px solid var(--mp-line); background: var(--mp-surface); color: var(--mp-text); font: 500 0.8rem/1.4 'IBM Plex Mono', ui-monospace, monospace; }
+
+/* The loop plays on while you read, so the way to stop it stays on screen */
+.sq-stop { position: fixed; z-index: 5; right: 1rem; bottom: 1rem; min-height: 3rem; padding: 0.5rem 1.1rem; border: 0; background: #f4f1ea; color: #07080c; box-shadow: 4px 4px 0 var(--mp-chili-deep); font: 500 0.85rem/1.2 'IBM Plex Mono', ui-monospace, monospace; cursor: pointer; }
+.mp:not(.is-playing) .sq-stop, .mp:has(.mp-hero.is-current) .sq-stop { display: none; }
+
+@media (hover: none) {
+  .sq-keyboard { display: none; }
+}
+
+@media (max-width: 860px) {
+  .sq-keys { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .sq-grid .mp-wrap { padding-inline: 1rem; }
+  .sq-rows { gap: 0.7rem; }
+  .sq-row { grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px; }
+  .sq-row span { grid-column: 1 / -1; font-size: 0.75rem; }
+  .sq-row button { height: 2.5rem; }
+}

@@ -1,12 +1,11 @@
 {{/*
   Music player landing page. Copy lives in the front matter of content/music-player/index.md,
-  styles in assets/css/music-player.css, the 3D demo in assets/js/music-player/.
+  styles in assets/css/product-page.css and music-player.css, the 3D demo in assets/js/music-player/.
 */}}
 {{ define "main" }}
 {{ $p := .Params }}
 {{ $alg := site.Params.fingerprintAlgorithm | default "sha512" }}
-{{ $css := resources.Get "css/music-player.css" | resources.Minify | resources.Fingerprint $alg }}
-<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+{{ partial "product-page/styles.html" "css/music-player.css" }}
 
 <article class="mp" data-music-player>
   <div class="mp-tour">
@@ -58,17 +57,7 @@
               {{ range $p.parts }}<li>{{ .label }}</li>{{ end }}
             </ul>
           {{ end }}
-          {{ if .colours }}
-            <fieldset class="mp-colours mp-live">
-              <legend class="sr-only">Colour</legend>
-              {{ range $i, $colour := $p.colours }}
-                <label>
-                  <input type="radio" name="colour" value="{{ .id }}" {{ if not $i }}checked{{ end }}>
-                  <span class="mp-swatch" data-swatch="{{ .id }}"></span>{{ .label }}
-                </label>
-              {{ end }}
-            </fieldset>
-          {{ end }}
+          {{ if .colours }}{{ partial "product-page/colours.html" $p.colours }}{{ end }}
         </section>
       {{ end }}
     </div>
@@ -137,54 +126,7 @@
     </section>
   {{ end }}
 
-  <section class="mp-facts">
-    <div class="mp-wrap">
-      {{ with $p.specs }}
-        <div>
-          <h2>{{ .title }}</h2>
-          <p>{{ .text }}</p>
-          <dl class="mp-specs">
-            {{ range .items }}<div><dt>{{ .name }}</dt><dd>{{ .value }}</dd></div>{{ end }}
-          </dl>
-        </div>
-      {{ end }}
-      {{ with $p.status }}
-        <div class="mp-status">
-          <h2>{{ .title }}</h2>
-          <ol>
-            {{ range .items }}
-              <li data-state="{{ lower .state }}"><span>{{ .state }}</span><h3>{{ .name }}</h3><p>{{ .text }}</p></li>
-            {{ end }}
-          </ol>
-        </div>
-      {{ end }}
-    </div>
-  </section>
-
-  {{ with $p.faq }}
-    <section class="mp-faq">
-      <div class="mp-wrap">
-        <h2>{{ .title }}</h2>
-        <div>
-          {{ range .items }}
-            <details><summary>{{ .q }}</summary><p>{{ .a | markdownify }}</p></details>
-          {{ end }}
-        </div>
-      </div>
-    </section>
-  {{ end }}
-
-  {{ with $p.cta }}
-    <section class="mp-cta">
-      <div class="mp-wrap">
-        <h2>{{ .title }}</h2>
-        <p>{{ .text }}</p>
-        <a class="mp-btn mp-btn-dark" {{ partial "cc-link-attrs.html" .url | safeHTMLAttr }}>{{ .label }}</a>
-      </div>
-    </section>
-  {{ end }}
-
-  <div class="mp-wrap mp-end">{{ partial "ai-use-note.html" . }}</div>
+  {{ partial "product-page/end.html" . }}
 </article>
 
 {{ $opts := dict "minify" hugo.IsProduction "format" "esm" "targetPath" "js/music-player.js" }}

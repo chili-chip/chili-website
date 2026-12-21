@@ -1,0 +1,106 @@
+{{/*
+  Sequencer landing page. Copy lives in the front matter of content/sequencer/index.md,
+  styles in assets/css/product-page.css and sequencer.css, the demo in assets/js/sequencer/.
+*/}}
+{{ define "main" }}
+{{ $p := .Params }}
+{{ partial "product-page/styles.html" "css/sequencer.css" }}
+
+<article class="mp" data-sequencer>
+  <div class="mp-tour">
+    {{/* The picture shows until the 3D model is ready, and stays when WebGL is unavailable */}}
+    <div class="mp-stage" data-stage data-pose="hero" data-colour="chili" data-model="{{ "models/sequencer.glb" | relURL }}">
+      <div class="mp-backdrop" aria-hidden="true"></div>
+      {{ with .Resources.Get "sequencer.png" }}
+        {{ $img := .Resize "1200x webp q88" }}
+        <img class="mp-still nozoom" src="{{ $img.RelPermalink }}" width="{{ $img.Width }}" height="{{ $img.Height }}" fetchpriority="high"
+          alt="Drawing of {{ $p.name }}: a red, keyring-sized box with sixteen square keys, some of them lit, a tiny screen and a speaker.">
+      {{ end }}
+      <canvas role="img" aria-label="3D model of {{ $p.name }}. Drag to turn it, tap its keys to play."></canvas>
+      <div class="mp-labels" aria-hidden="true">
+        {{ range $p.parts }}<span data-label="{{ .part }}">{{ .label }}</span>{{ end }}
+      </div>
+    </div>
+
+    <div class="mp-steps">
+      <header class="mp-step mp-hero is-current" data-step="hero">
+        <h1>{{ $p.hero.title }}</h1>
+        <p class="mp-lead">{{ $p.hero.text }}</p>
+        <div class="mp-actions">
+          <button type="button" class="mp-btn sq-script" data-press="play" data-play-label="Press play">Press play</button>
+          <a class="mp-btn mp-btn-line" {{ partial "cc-link-attrs.html" $p.hero.follow.url | safeHTMLAttr }}>{{ $p.hero.follow.label }}</a>
+        </div>
+        <p class="sq-script"><span data-shared-note hidden>{{ $p.hero.shared }} </span>{{ $p.hero.scroll }}</p>
+        <p class="mp-note">{{ $p.hero.note }}</p>
+      </header>
+
+      {{ range $p.steps }}
+        <section class="mp-step" data-step="{{ .pose }}">
+          <h2>{{ .title }}</h2>
+          <p>{{ .text }}</p>
+          {{ if eq .controls "steps" }}
+            <p class="mp-note sq-keyboard mp-live">On a computer, the keys 1 to 4 and the three rows below them work too.</p>
+          {{ else if eq .controls "notes" }}
+            <div class="sq-keys sq-script" role="group" aria-label="{{ $p.name }} controls">
+              <button type="button" data-wheel="-1">Wheel down</button>
+              <button type="button" data-wheel="1">Wheel up</button>
+              <button type="button" data-press="write" aria-pressed="false">Write</button>
+              <button type="button" data-press="track" aria-pressed="false">Track</button>
+            </div>
+            <p class="mp-note sq-script">Press Write to turn the keys into a little piano and play along. Press Track and a key from 1 to 8 to pick another sound.</p>
+          {{ else if eq .controls "sample" }}
+            <button type="button" class="mp-btn sq-script" data-record data-idle-label="Record a sound">Record a sound</button>
+            <p class="mp-note sq-script" role="status" data-record-status>Uses your microphone, up to 4 seconds. The sound stays in this browser tab.</p>
+          {{ else if eq .controls "tilt" }}
+            <label class="sq-slider sq-script">Tilt <input type="range" min="0" max="1" step="0.01" value="0" data-tilt></label>
+          {{ end }}
+          {{ if .parts }}
+            <ul class="mp-parts">
+              {{ range $p.parts }}<li>{{ .label }}</li>{{ end }}
+            </ul>
+          {{ end }}
+          {{ if .colours }}{{ partial "product-page/colours.html" $p.colours }}{{ end }}
+        </section>
+      {{ end }}
+    </div>
+    <p class="sr-only" role="status" data-status></p>
+  </div>
+
+  {{ with $p.grid }}
+    <section class="sq-grid sq-script" data-grid-section>
+      <div class="mp-wrap">
+        <div class="sq-grid-intro">
+          <h2>{{ .title }}</h2>
+          <p>{{ .text }}</p>
+        </div>
+        <div class="sq-rows">
+          {{ range .rows }}
+            <div class="sq-row" data-row role="group" aria-label="{{ . }}">
+              <span aria-hidden="true">{{ . }}</span>
+              {{ range seq 16 }}<button type="button" aria-pressed="false"></button>{{ end }}
+            </div>
+          {{ end }}
+        </div>
+        <div class="sq-tools">
+          <button type="button" class="mp-btn" data-press="play" data-play-label="Play">Play</button>
+          <div class="sq-loops" role="group" aria-label="Loops to start from">
+            {{ range .loops }}<button type="button" data-load="{{ .id }}">{{ .label }}</button>{{ end }}
+          </div>
+          <label class="sq-slider">Tempo <input type="range" min="60" max="200" step="4" value="108" data-tempo><output data-tempo-value>108</output></label>
+          <button type="button" class="sq-share" data-share>{{ .share }}</button>
+        </div>
+        <input class="sq-link" type="text" readonly hidden data-share-link aria-label="Link to your loop">
+        <p class="mp-note" role="status" data-share-status></p>
+      </div>
+    </section>
+  {{ end }}
+
+  <button type="button" class="sq-stop" data-press="play">Stop the loop</button>
+
+  {{ partial "product-page/end.html" . }}
+</article>
+
+{{ $opts := dict "minify" hugo.IsProduction "format" "esm" "targetPath" "js/sequencer.js" }}
+{{ $script := resources.Get "js/sequencer/index.js" | js.Build $opts | resources.Fingerprint (site.Params.fingerprintAlgorithm | default "sha512") }}
+<script type="module" src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}"></script>
+{{ end }}

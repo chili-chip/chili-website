@@ -1,138 +1,4 @@
-/*
- * Music player landing page (layouts/music-player/single.html).
- * Colours, type and shapes follow the chilichip design system (chili-chip/chilichip-brand,
- * docs/tokens/chilichip.css): square corners, flat colour, hard shadows, one cut corner.
- * The tokens are set on .mp under --mp-*, because custom.css uses some --cc-* names for other values.
- */
-
-@font-face { font-family: 'Syne'; src: url('/fonts/syne-800.woff2') format('woff2'); font-weight: 800; font-display: swap; }
-@font-face { font-family: 'Inter'; src: url('/fonts/inter.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: 'IBM Plex Mono'; src: url('/fonts/ibm-plex-mono-500.woff2') format('woff2'); font-weight: 500; font-display: swap; }
-
-.mp {
-  --mp-bg: #f4f1ea;
-  --mp-surface: #fff;
-  --mp-line: #d8d3c7;
-  --mp-text: #10131a;
-  --mp-muted: #565e6e;
-  --mp-link: #1e7300;
-  --mp-accent-text: #c81616;
-  --mp-chili: #ff3030;
-  --mp-chili-shade: #e42020;
-  --mp-chili-deep: #4c0710;
-  --mp-on-chili: #140407;
-  --mp-ink: #07080c;
-  --mp-gutter: clamp(1.25rem, 5vw, 5rem);
-  --mp-header: 4.5rem;
-  color: var(--mp-text);
-  background: var(--mp-bg);
-  font: 400 1.0625rem/1.65 'Inter', ui-sans-serif, system-ui, sans-serif;
-}
-
-html.dark .mp {
-  --mp-bg: #07080c;
-  --mp-surface: #10131a;
-  --mp-line: #262c38;
-  --mp-text: #f4f1ea;
-  --mp-muted: #9aa3b5;
-  --mp-link: #6fe33a;
-  --mp-accent-text: #ff3030;
-}
-
-/* The page runs edge to edge, so the theme's centred column and glow are off here */
-body:has(.mp) { max-width: none; padding: 0; background: #f4f1ea; }
-html.dark body:has(.mp) { background: #07080c; }
-body:has(.mp)::before, body:has(.mp)::after { content: none; }
-body:has(.mp) > header > div:first-child { display: none; }
-body:has(.mp) #menu-blur + div { max-width: 82rem; padding-inline: clamp(1.25rem, 5vw, 5rem); }
-body:has(.mp) #menu-blur { background: #f4f1ea; box-shadow: none; }
-html.dark body:has(.mp) #menu-blur { background: #07080c; }
-body:has(.mp) #scroll-to-top { display: none; }
-body:has(.mp) #site-footer { margin-top: 0; padding-inline: clamp(1.25rem, 5vw, 5rem); }
-
-.mp h1, .mp h2 { margin: 0; font-family: 'Syne', ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; color: inherit; text-wrap: balance; }
-.mp h1 { font-size: clamp(2.5rem, 4.7vw, 4.75rem); line-height: 1; }
-.mp h2 { font-size: clamp(2rem, 3.6vw, 3.25rem); }
-.mp h3 { margin: 0; font-size: 1.125rem; font-weight: 650; color: inherit; }
-.mp p { margin: 0; max-width: 34rem; text-wrap: pretty; }
-.mp a:not(.mp-btn) { color: var(--mp-link); text-decoration: underline; text-underline-offset: 0.2em; }
-.mp :focus-visible { outline: 2px solid var(--mp-link); outline-offset: 3px; }
-.mp fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
-.mp-wrap { max-width: 82rem; margin-inline: auto; padding-inline: var(--mp-gutter); }
-.mp-note { font-size: 0.9rem; color: var(--mp-muted); }
-
-/* Things that only work with the 3D player */
-.mp:not(.is-live) .mp-live { display: none; }
-
-/* Buttons */
-.mp-btn {
-  display: inline-block;
-  padding: 0.9rem 1.4rem;
-  border: 0;
-  background: var(--mp-chili);
-  color: var(--mp-on-chili);
-  box-shadow: 4px 4px 0 var(--mp-chili-deep);
-  font: 500 0.95rem/1.2 'IBM Plex Mono', ui-monospace, monospace;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  text-align: center;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 0.12s, translate 0.12s, box-shadow 0.12s;
-}
-.mp-btn:hover { background: var(--mp-chili-shade); }
-.mp-btn:active { translate: 4px 4px; box-shadow: none; }
-.mp-btn[data-play-label] { min-width: 10.5rem; }
-.mp-btn-line { background: none; color: var(--mp-text); box-shadow: inset 0 0 0 1px currentColor; }
-.mp-btn-line:hover { background: var(--mp-text); color: var(--mp-bg); }
-.mp-btn-line:active { translate: none; box-shadow: inset 0 0 0 1px currentColor; }
-.mp-btn-dark, .mp-btn-dark:hover { background: var(--mp-ink); color: #f4f1ea; }
-
-/* The tour: text on the left scrolls, the player on the right stays */
-.mp-tour { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
-.mp-steps { grid-area: 1 / 1; padding-left: max(var(--mp-gutter), calc((100vw - 82rem) / 2 + var(--mp-gutter))); }
-.mp-step { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1.5rem; min-height: 100vh; min-height: 100svh; padding: var(--mp-header) 2.5rem 2rem 0; }
-.mp-lead { font-size: 1.2rem; }
-.mp-actions { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 0.5rem; }
-
-.mp-stage { grid-area: 1 / 2; position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
-.mp-stage canvas { position: absolute; left: 0; top: var(--mp-header); width: 100%; height: calc(100% - var(--mp-header)); cursor: grab; touch-action: pan-y; opacity: 0; }
-.mp-stage canvas:active { cursor: grabbing; }
-.is-live .mp-stage canvas { opacity: 1; }
-.is-live .mp-still { display: none; }
-.mp-still { position: absolute; inset: var(--mp-header) 0 auto; width: 100%; height: calc(100% - var(--mp-header)); margin: 0; object-fit: contain; }
-
-/* The page's one cut corner, like the one on the player */
-.mp-backdrop { position: absolute; inset: calc(var(--mp-header) + 1rem) 0 2rem 6%; background: var(--mp-chili-deep); clip-path: polygon(0 0, calc(100% - 7rem) 0, 100% 7rem, 100% 100%, 0 100%); transition: background-color 0.2s; }
-[data-colour='leaf'] .mp-backdrop { background: #1e7300; }
-[data-colour='ink'] .mp-backdrop { background: #ff3030; }
-[data-colour='bone'] .mp-backdrop { background: #565e6e; }
-
-.mp-labels { position: absolute; inset: var(--mp-header) 0 0; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
-[data-pose='inside'] .mp-labels { opacity: 1; transition-delay: 0.35s; }
-.mp-labels span { position: absolute; left: var(--x); top: 14%; translate: -50% -100%; padding: 0.3rem 0.55rem; background: #f4f1ea; color: #07080c; font: 500 0.78rem/1.2 'IBM Plex Mono', ui-monospace, monospace; white-space: nowrap; }
-.mp-labels span::after { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 2.5rem; background: #f4f1ea; }
-.mp-labels span:nth-child(even) { top: 85%; translate: -50% 0; }
-.mp-labels span:nth-child(even)::after { top: auto; bottom: 100%; }
-
-.mp-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; width: 100%; max-width: 27rem; }
-.mp-keys button { min-height: 3rem; padding: 0.4rem; border: 0; background: var(--mp-surface); box-shadow: inset 0 0 0 1px var(--mp-line); color: var(--mp-text); font: 500 0.85rem/1.2 'IBM Plex Mono', ui-monospace, monospace; cursor: pointer; }
-.mp-keys button:hover { box-shadow: inset 0 0 0 1px var(--mp-text); }
-.mp-keys button:active { background: var(--mp-line); }
-
-.mp-parts { display: none; }
-.mp:not(.is-live) .mp-parts { display: block; margin: 0; padding-left: 1.2rem; }
-
-.mp-colours { display: flex; flex-wrap: wrap; gap: 1.5rem; }
-.mp-colours label { display: grid; justify-items: center; gap: 0.6rem; font-size: 0.95rem; cursor: pointer; }
-.mp-colours input, .mp-choice input { position: absolute; opacity: 0; }
-.mp-swatch { width: 3.5rem; height: 3.5rem; border: 1px solid var(--mp-line); }
-.mp-swatch[data-swatch='chili'] { background: #ff3030; }
-.mp-swatch[data-swatch='leaf'] { background: #2eac00; }
-.mp-swatch[data-swatch='ink'] { background: #262c38; }
-.mp-swatch[data-swatch='bone'] { background: #e9e4d8; }
-.mp-colours input:checked + .mp-swatch { outline: 2px solid var(--mp-text); outline-offset: 4px; }
-.mp-colours input:focus-visible + .mp-swatch { outline: 2px solid var(--mp-link); outline-offset: 4px; }
+/* Parts that only the music player page has. The rest is in product-page.css. */
 
 /* Size, drawn to scale */
 .mp-size { background: #e9e4d8; color: #10131a; }
@@ -150,6 +16,7 @@ body:has(.mp) #site-footer { margin-top: 0; padding-inline: clamp(1.25rem, 5vw, 
 .mp-card .mp-wrap > div { display: grid; gap: 1.5rem; }
 .mp-choice legend { margin-bottom: 0.5rem; padding: 0; font-weight: 600; }
 .mp-choice { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
+.mp-choice input { position: absolute; opacity: 0; }
 .mp-choice label { position: relative; cursor: pointer; }
 .mp-choice span { display: grid; align-content: center; min-height: 3rem; height: 100%; padding: 0.5rem 0.75rem; background: var(--mp-surface); box-shadow: inset 0 0 0 1px var(--mp-line); font-weight: 600; line-height: 1.3; }
 .mp-choice small { font-size: 0.8rem; font-weight: 400; color: var(--mp-muted); }
@@ -162,58 +29,8 @@ body:has(.mp) #site-footer { margin-top: 0; padding-inline: clamp(1.25rem, 5vw, 
 .mp-answer span { display: block; font-size: 1.0625rem; color: var(--mp-muted); }
 .mp-answer b { font-weight: 600; }
 
-/* Specs and status */
-.mp-facts { border-top: 1px solid var(--mp-line); }
-.mp-facts .mp-wrap { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(3rem, 7vw, 7rem); padding-block: clamp(4rem, 9vw, 8rem); }
-.mp-facts h2 { font-size: clamp(1.75rem, 2.8vw, 2.5rem); }
-.mp-facts h2 + p { margin-top: 1rem; }
-.mp-specs { margin: 2rem 0 0; }
-.mp-specs div { display: grid; grid-template-columns: minmax(8rem, 1fr) 1.7fr; gap: 1rem; padding-block: 0.7rem; border-top: 1px solid var(--mp-line); }
-.mp-specs dt { color: var(--mp-muted); }
-.mp-specs dd { margin: 0; }
-.mp-status ol { display: grid; gap: 2rem; margin: 2rem 0 0; padding: 0; list-style: none; }
-.mp-status li { display: grid; grid-template-columns: 4.5rem 1fr; column-gap: 1rem; margin: 0; }
-.mp-status li span { grid-row: span 2; justify-self: start; align-self: start; padding: 0.2rem 0.5rem; box-shadow: inset 0 0 0 1px var(--mp-line); font: 500 0.8rem/1.3 'IBM Plex Mono', ui-monospace, monospace; }
-.mp-status li p { color: var(--mp-muted); }
-.mp-status [data-state='done'] span { box-shadow: inset 0 0 0 1px currentColor; color: var(--mp-link); }
-.mp-status [data-state='now'] span { background: var(--mp-text); color: var(--mp-bg); }
-
-/* Questions */
-.mp-faq { border-top: 1px solid var(--mp-line); }
-.mp-faq .mp-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 2rem 3rem; padding-block: clamp(4rem, 9vw, 8rem); }
-.mp-faq h2 { font-size: clamp(1.75rem, 2.8vw, 2.5rem); }
-.mp-faq details { border-bottom: 1px solid var(--mp-line); }
-.mp-faq summary { display: flex; justify-content: space-between; gap: 1rem; padding-block: 1.1rem; font-size: 1.125rem; font-weight: 600; cursor: pointer; list-style: none; }
-.mp-faq summary::-webkit-details-marker { display: none; }
-.mp-faq summary::after { content: '+'; font-family: 'IBM Plex Mono', monospace; }
-.mp-faq [open] summary::after { content: '−'; }
-.mp-faq details p { padding-bottom: 1.4rem; color: var(--mp-muted); }
-
-.mp-cta { background: var(--mp-chili); color: var(--mp-on-chili); }
-.mp-cta .mp-wrap { display: grid; justify-items: start; gap: 1.5rem; padding-block: clamp(4rem, 9vw, 8rem); }
-.mp-cta h2 { font-size: clamp(2.25rem, 6vw, 5rem); }
-.mp-cta p { font-size: 1.2rem; }
-.mp-cta :focus-visible { outline-color: var(--mp-on-chili); }
-.mp-end { padding-block: 1.5rem; }
-.mp-end p { margin: 0; max-width: none; }
-
-/* Small screens: the player stays at the top and the text scrolls under it */
 @media (max-width: 860px) {
-  .mp-tour { display: block; }
-  .mp { --mp-header: 3.5rem; }
-  .mp-stage { z-index: 1; height: 54svh; background: var(--mp-bg); }
-  .mp-backdrop { inset: 0 0 0.75rem; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 3rem), calc(100% - 3rem) 100%, 0 100%); }
-  .mp-labels { bottom: 0.75rem; }
-  .mp-steps { padding-inline: var(--mp-gutter); }
-  .mp-step { min-height: 62svh; padding: 1.5rem 0 3rem; gap: 1.1rem; justify-content: flex-start; }
-  .mp-lead { font-size: 1.0625rem; }
-  .mp-labels span { font-size: 0.68rem; padding: 0.2rem 0.35rem; }
-  .mp-card .mp-wrap, .mp-facts .mp-wrap, .mp-faq .mp-wrap { grid-template-columns: minmax(0, 1fr); }
+  .mp-card .mp-wrap { grid-template-columns: minmax(0, 1fr); }
   .mp-choice { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mp-caption text { font-size: 5px; }
-  .mp-specs div { grid-template-columns: 1fr 1.4fr; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mp *, .mp *::after { transition: none !important; }
 }

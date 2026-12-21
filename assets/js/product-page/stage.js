@@ -1,38 +1,25 @@
-// The 3D player. The model is static/models/music-player.glb, with one named node per part:
-// shell_front, shell_back, display, screen, board, battery, clip, screw_1, screw_2, wheel, hold and key_*.
+// The 3D product on a landing page: a GLB with one named node per part, a live screen, keys that go down,
+// an opened view and colours. What differs per product comes from its model.js.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-/** Turn of the model in radians, and the space in mm (width, height) that must stay in view. */
-const POSES = {
-  hero: { x: 0.12, y: -0.52, z: 0.09, fit: [50, 72] },
-  use: { x: 0, y: -0.12, z: 0, fit: [46, 70] },
-  jack: { x: 0.95, y: 0.42, z: 0, fit: [54, 64] },
-  clip: { x: 0.1, y: 2.55, z: 0.06, fit: [52, 74] },
-  sync: { x: 0.02, y: 0.3, z: -0.04, fit: [46, 70] },
-  inside: { x: 0.24, y: -0.98, z: 0, fit: [140, 98], open: 1 },
-  colour: { x: 0.12, y: 0.55, z: -0.08, fit: [52, 74] },
-};
-
-/** How far each part moves along the player's depth when it opens, in mm. */
-const OPEN = { shell_front: 52, display: 25, screen: 25, wheel: 5, board: 5, battery: -14, hold: -33, shell_back: -33, screw_1: -44, screw_2: -44, clip: -54 };
-const KEY = /^key_[a-z]+$/;
 const KEY_TRAVEL = 0.7;
-
-export const COLOURS = {
-  chili: { shell: '#ff3030', keys: '#140407', glyph: '#f4f1ea', glyph_play: '#ff3030', mark: '#140407' },
-  leaf: { shell: '#2eac00', keys: '#07080c', glyph: '#f4f1ea', glyph_play: '#6fe33a', mark: '#07080c' },
-  ink: { shell: '#262c38', keys: '#ff3030', glyph: '#140407', glyph_play: '#140407', mark: '#ff3030' },
-  bone: { shell: '#e9e4d8', keys: '#ff3030', glyph: '#140407', glyph_play: '#140407', mark: '#4c0710' },
-};
 
 /**
  * Resolves once the model is drawn, or rejects when there is no WebGL.
+ * `product` describes the model:
+ *   poses: turn of the model in radians and `fit`, the space in mm (width, height) that must stay in view.
+ *     The first pose sways. `open: 1` opens the model, `lift` moves it up in mm, `hide` lists parts to leave out.
+ *   open: how far each part moves along the model's depth when it opens, in mm. Keys move
+ *     by `keys`, or with shell_front.
+ *   colours: material colours per choice.
+ *   key: pattern for the names of the key nodes. Keep it strict, three.js names their child meshes key_x_1.
+ *   controls: other parts that can be tapped, as part name to key.
  * `labels` maps part names to elements that follow the part while the player is open.
  */
-export async function createStage({ canvas, screenCanvas, modelUrl, labels, reducedMotion, onPress }) {
+export async function createStage({ product, canvas, screenCanvas, modelUrl, labels, reducedMotion, onPress }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -58,7 +45,7 @@ export async function createStage({ canvas, screenCanvas, modelUrl, labels, redu
   const materials = {};
   model.updateMatrixWorld(true);
   gltf.scene.traverse((object) => {
-    if (object.name in OPEN || KEY.test(object.name)) {
+    if (object.name in product.open || product.key.test(object.name)) {
       // Parts move in their parent's units, whatever scale the export used
       const unit = object.parent.getWorldScale(new THREE.Vector3()).z;
       parts[object.name] = { object, home: object.position.z, unit, push: 0 };
@@ -72,7 +59,7 @@ export async function createStage({ canvas, screenCanvas, modelUrl, labels, redu
       }
     }
   });
-  const openBy = (name) => OPEN[name] ?? OPEN.shell_front; // keys move with the front shell
+  const openBy = (name) => product.open[name] ?? product.open.keys ?? product.open.shell_front;
 
   const texture = new THREE.CanvasTexture(screenCanvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -81,8 +68,9 @@ export async function createStage({ canvas, screenCanvas, modelUrl, labels, redu
   texture.minFilter = THREE.LinearFilter;
   fillScreen(parts.screen.object, texture);
 
-  let pose = POSES.hero;
-  const now = { x: pose.x, y: pose.y, z: pose.z, w: pose.fit[0], h: pose.fit[1], open: 0 };
+  const firstPose = Object.values(product.poses)[0];
+  let pose = firstPose;
+  const now = { x: pose.x, y: pose.y, z: pose.z, w: pose.fit[0], h: pose.fit[1], lift: pose.lift ?? 0, open: 0 };
   let turn = { x: 0, y: 0 }; // added by dragging
   let dirty = true;
   let visible = true;
@@ -120,7 +108,7 @@ export async function createStage({ canvas, screenCanvas, modelUrl, labels, redu
     if (!visible) {
       return;
     }
-    const sway = reducedMotion.matches || pose !== POSES.hero ? 0 : Math.sin(stamp / 1600) * 0.07;
+    const sway = reducedMotion.matches || pose !== firstPose ? 0 : Math.sin(stamp / 1600) * 0.07;
     const ease = reducedMotion.matches ? 1 : 1 - Math.exp(-seconds * 7);
     const target = {
       x: pose.x + turn.x,
@@ -128,6 +116,7 @@ export async function createStage({ canvas, screenCanvas, modelUrl, labels, redu
       z: pose.z,
       w: pose.fit[0],
       h: pose.fit[1],
+      lift: pose.lift ?? 0,
       open: pose.open ?? 0,
     };
     let moved = false;
@@ -151,6 +140,7 @@ export async function createStage({ canvas, screenCanvas, modelUrl, labels, redu
     }
     dirty = false;
     model.rotation.set(now.x, now.y, now.z);
+    model.position.y = now.lift;
     const span = Math.max(now.h, now.w / camera.aspect);
     camera.position.z = span / 2 / Math.tan((camera.fov * Math.PI) / 360);
     camera.updateProjectionMatrix();
@@ -160,7 +150,7 @@ export async function createStage({ canvas, screenCanvas, modelUrl, labels, redu
 
   // Drag to turn, tap to press
   const raycaster = new THREE.Raycaster();
-  const partAt = (event) => {
+  const keyAt = (event) => {
     const box = canvas.getBoundingClientRect();
     const at = new THREE.Vector2(
       ((event.clientX - box.left) / box.width) * 2 - 1,
@@ -168,8 +158,11 @@ export async function createStage({ canvas, screenCanvas, modelUrl, labels, redu
     );
     raycaster.setFromCamera(at, camera);
     for (let object = raycaster.intersectObject(model, true)[0]?.object; object; object = object.parent) {
-      if (KEY.test(object.name) || object.name === 'wheel' || object.name === 'hold') {
-        return object.name;
+      if (product.key.test(object.name)) {
+        return object.name.replace('key_', '');
+      }
+      if (object.name in product.controls) {
+        return product.controls[object.name];
       }
     }
     return null;
@@ -182,7 +175,7 @@ export async function createStage({ canvas, screenCanvas, modelUrl, labels, redu
   canvas.addEventListener('pointermove', (event) => {
     if (!drag) {
       if (event.pointerType === 'mouse') {
-        canvas.style.cursor = partAt(event) ? 'pointer' : '';
+        canvas.style.cursor = keyAt(event) ? 'pointer' : '';
       }
       return;
     }
@@ -193,10 +186,10 @@ export async function createStage({ canvas, screenCanvas, modelUrl, labels, redu
     turn.x = THREE.MathUtils.clamp(turn.x + dy * 0.006, -0.9, 0.9);
   });
   canvas.addEventListener('pointerup', (event) => {
-    const name = drag && drag.travel < 8 && partAt(event);
+    const key = drag && drag.travel < 8 && keyAt(event);
     drag = null;
-    if (name) {
-      onPress(name === 'wheel' ? 'select' : name.replace('key_', ''));
+    if (key) {
+      onPress(key);
     }
   });
   canvas.addEventListener('pointercancel', () => {
@@ -207,14 +200,17 @@ export async function createStage({ canvas, screenCanvas, modelUrl, labels, redu
 
   return {
     setPose(name) {
-      pose = POSES[name];
+      pose = product.poses[name];
+      for (const [part, { object }] of Object.entries(parts)) {
+        object.visible = !pose.hide?.includes(part);
+      }
       // Unwind whole turns from dragging, so the next pose takes the short way round
       now.y -= Math.round((now.y - pose.y) / (2 * Math.PI)) * 2 * Math.PI;
       turn = { x: 0, y: 0 };
       dirty = true;
     },
     setColour(name) {
-      for (const [material, colour] of Object.entries(COLOURS[name])) {
+      for (const [material, colour] of Object.entries(product.colours[name])) {
         materials[material]?.color.set(colour);
       }
       dirty = true;
@@ -230,11 +226,42 @@ export async function createStage({ canvas, screenCanvas, modelUrl, labels, redu
         part.push = 1;
       }
     },
+    /** Light keys up: key name to colour, or null for off. Colours are drawn as given, like an LED. */
+    setLights(lights) {
+      for (const [key, colour] of Object.entries(lights)) {
+        const part = parts[`key_${key}`];
+        if (part && part.light !== colour) {
+          part.light = colour;
+          lightUp(part, colour);
+          dirty = true;
+        }
+      }
+    },
+    /** Lean the model on top of its pose, in radians. */
+    lean(x) {
+      turn.x = x;
+    },
     screenChanged() {
       texture.needsUpdate = true;
       dirty = true;
     },
   };
+}
+
+/** Swap the materials of a key for its light, and back. */
+function lightUp(part, colour) {
+  part.object.traverse((mesh) => {
+    if (!mesh.isMesh) {
+      return;
+    }
+    mesh.userData.unlit ??= mesh.material;
+    mesh.userData.lit ??= new THREE.MeshStandardMaterial({ roughness: 0.4, emissiveIntensity: 0.4 });
+    mesh.material = colour ? mesh.userData.lit : mesh.userData.unlit;
+    if (colour) {
+      mesh.material.color.set(colour);
+      mesh.material.emissive.set(colour);
+    }
+  });
 }
 
 /** Put the texture on the screen part, over its whole face. The GLB may come without UVs. */

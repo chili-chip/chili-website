@@ -1,0 +1,49 @@
+{{/* The end of a product landing page: specs, status, questions, call to action and the AI note */}}
+<section class="mp-facts">
+  <div class="mp-wrap">
+    {{ with .Params.specs }}
+      <div>
+        <h2>{{ .title }}</h2>
+        <p>{{ .text }}</p>
+        <dl class="mp-specs">
+          {{ range .items }}<div><dt>{{ .name }}</dt><dd>{{ .value }}</dd></div>{{ end }}
+        </dl>
+      </div>
+    {{ end }}
+    {{ with .Params.status }}
+      <div class="mp-status">
+        <h2>{{ .title }}</h2>
+        <ol>
+          {{ range .items }}
+            <li data-state="{{ lower .state }}"><span>{{ .state }}</span><h3>{{ .name }}</h3><p>{{ .text }}</p></li>
+          {{ end }}
+        </ol>
+      </div>
+    {{ end }}
+  </div>
+</section>
+
+{{ with .Params.faq }}
+  <section class="mp-faq">
+    <div class="mp-wrap">
+      <h2>{{ .title }}</h2>
+      <div>
+        {{ range .items }}
+          <details><summary>{{ .q }}</summary><p>{{ .a | markdownify }}</p></details>
+        {{ end }}
+      </div>
+    </div>
+  </section>
+{{ end }}
+
+{{ with .Params.cta }}
+  <section class="mp-cta">
+    <div class="mp-wrap">
+      <h2>{{ .title }}</h2>
+      <p>{{ .text }}</p>
+      <a class="mp-btn mp-btn-dark" {{ partial "cc-link-attrs.html" .url | safeHTMLAttr }}>{{ .label }}</a>
+    </div>
+  </section>
+{{ end }}
+
+<div class="mp-wrap mp-end">{{ partial "ai-use-note.html" . }}</div>

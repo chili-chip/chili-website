@@ -1,5 +1,5 @@
 // Draws the player's 128x128 screen. Colours are the console roles from the chilichip design tokens.
-import { drawText, textWidth } from './font.js';
+import { drawText, textWidth } from '../product-page/font.js';
 import { VOLUME_STEPS } from './player.js';
 import { ALBUMS, TUNES, duration } from './tunes.js';
 

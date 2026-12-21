@@ -1,7 +1,9 @@
 // The music player page: a working player in 3D, the parts that follow the scroll, and the card calculator.
+import { followScroll } from '../product-page/scroll.js';
+import { createStage } from '../product-page/stage.js';
+import { player3d } from './model.js';
 import { VOLUME_STEPS, Player } from './player.js';
 import { SCREEN_SIZE, drawScreen } from './screen.js';
-import { createStage } from './stage.js';
 import { Synth } from './synth.js';
 
 const page = document.querySelector('[data-music-player]');
@@ -60,6 +62,7 @@ async function playerDemo() {
   draw();
   try {
     stage = await createStage({
+      product: player3d,
       canvas: view.querySelector('canvas'),
       screenCanvas,
       modelUrl: view.dataset.model,
@@ -87,7 +90,7 @@ async function playerDemo() {
     choose(); // the browser may restore an earlier choice
   }
 
-  followScroll((pose) => {
+  followScroll(all('[data-step]'), (pose) => {
     view.dataset.pose = pose;
     stage.setPose(pose);
     if (pose === 'sync') {
@@ -113,24 +116,6 @@ async function playerDemo() {
       draw();
     }
   }, TICK_MS);
-}
-
-/** Calls back with the data-pose of the step in view, whenever that changes. */
-function followScroll(onChange) {
-  const steps = all('[data-step]');
-  let current;
-  const check = () => {
-    const line = window.innerHeight * 0.65;
-    const step = steps.findLast((element) => element.getBoundingClientRect().top < line) ?? steps[0];
-    if (step !== current) {
-      current = step;
-      steps.forEach((element) => element.classList.toggle('is-current', element === step));
-      onChange(step.dataset.step);
-    }
-  };
-  window.addEventListener('scroll', check, { passive: true });
-  window.addEventListener('resize', check);
-  check();
 }
 
 function cardCalculator() {

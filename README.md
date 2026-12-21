@@ -37,6 +37,7 @@ If the build fails with a theme error, the submodule is missing or out of date: 
 | `content/docs/` | Documentation: the `/docs/` hub page, which links the MkDocs sites (console SDK, game SDK, creator, CLI, citsy), and the console pages in `vgc-zero/` (they set `authors` like posts). |
 | `content/about/index.md` | The About page: who we are and a short bio per team member. Linked from the top menu and the footer (`menus.en.toml`). Team members are cards made with the `team` and `team-member` shortcodes; add a new one there and in `data/authors/`. Pass `image="img/authors/<id>.jpg"` to show a photo instead of initials. |
 | `content/music-player/index.md` | The music player landing page. All copy, specs and the project status are in its front matter; see [Music player page](#music-player-page). |
+| `content/sequencer/index.md` | The sequencer landing page, made the same way; see [Sequencer page](#sequencer-page). |
 | `content/games/<game>/index.md` | One page per game. Set `authors: ["<id>"]` like on posts; it shows an author box and lists the game on the author's page. The playable web build is embedded with the `game-iframe` shortcode (below). |
 | `data/authors/<id>.json` | Post authors (name, bio, `image`, links), see [Blowfish: Multiple Authors](https://blowfish.page/docs/multi-author/). `image` is a path under `assets/`: put a square photo (512×512 JPEG, no EXIF/GPS data) in `assets/img/authors/<id>.jpg`. Hugo crops it to the round avatar. |
 | `layouts/shortcodes/` | Our own shortcodes: `game-iframe`, `screenshot`, `team` and `team-member` (About page cards). |
@@ -57,6 +58,18 @@ Embed a game (its web build is usually hosted on GitHub Pages of the game's repo
 {{< game-iframe url="https://snek-game.chilichip.eu/" width="600" height="600" title="Snek" >}}
 ```
 
+## Product pages
+
+`/music-player/` and `/sequencer/` are landing pages for things we are designing. They share their look and their 3D stage, and each adds its own demo:
+
+| File | What it does |
+| --- | --- |
+| `assets/css/product-page.css` | Shared styles, from the [chilichip design system](https://github.com/chili-chip/chilichip-brand). Fonts are in `static/fonts/` (SIL OFL). |
+| `assets/js/product-page/stage.js` | The 3D scene: poses, opened view, colours, key lights, drag and tap. Each page describes its model in a `model.js`. |
+| `assets/js/product-page/scroll.js` | Tells the page which step is in view. |
+| `assets/js/product-page/font.js` | The console SDK's own font, for the small screens. |
+| `layouts/partials/product-page/` | Styles, colour choice, and the end of the page (specs, status, questions, call to action). |
+
 ## Music player page
 
 `/music-player/` shows the pocket music player we are designing: a 3D model that turns as you scroll, with a screen and buttons that work. "Chili Jam" is a working name.
@@ -67,11 +80,11 @@ Embed a game (its web build is usually hosted on GitHub Pages of the game's repo
 | --- | --- |
 | `content/music-player/index.md` | All copy. Update `specs`, `status` and `faq` here as the project moves. |
 | `layouts/music-player/single.html` | The page. |
-| `assets/css/music-player.css` | Styles, from the [chilichip design system](https://github.com/chili-chip/chilichip-brand). Fonts are in `static/fonts/` (SIL OFL). |
+| `assets/css/music-player.css` | The size drawing and the card calculator. |
 | `assets/js/music-player/player.js` | What each key does. No drawing or sound, tested by `player.test.mjs`. |
-| `assets/js/music-player/screen.js` | Draws the 128×128 screen, with the SDK's own font (`font.js`). |
+| `assets/js/music-player/screen.js` | Draws the 128×128 screen, with the shared font. |
 | `assets/js/music-player/tunes.js`, `synth.js` | The six demo tunes, written as notes and played with Web Audio. No sound files. |
-| `assets/js/music-player/stage.js` | The 3D scene: poses, opened view, colours, drag and tap. |
+| `assets/js/music-player/model.js` | Poses, opened view and colours of the 3D model. |
 | `static/models/music-player.glb` | The model. |
 
 ```mermaid
@@ -101,6 +114,49 @@ npx @gltf-transform/cli optimize in.glb static/models/music-player.glb --compres
 ```
 
 Then make new pictures: `content/music-player/player.png` (shown before the 3D loads and when WebGL is off) and `featured.png` (share image).
+
+## Sequencer page
+
+`/sequencer/` shows the keyring sequencer and sampler we are designing. "Chili Loop" is a working name. The 3D model is a working toy: press its keys to build a loop. Scrolling adds sounds, and visitors can record their own.
+
+![The sequencer page](content/sequencer/featured.png)
+
+| File | What it does |
+| --- | --- |
+| `content/sequencer/index.md` | All copy. Update `specs`, `status` and `faq` here as the project moves. |
+| `layouts/sequencer/single.html` | The page. |
+| `assets/css/sequencer.css` | The pattern grid and the controls. |
+| `assets/js/sequencer/loop.js` | The tracks, what each key does and the text form of a loop. No drawing or sound, tested by `loop.test.mjs`. |
+| `assets/js/sequencer/loops.js` | The loops you can start from. |
+| `assets/js/sequencer/synth.js`, `samples.js` | All sounds, made in code with Web Audio. No sound files. |
+| `assets/js/sequencer/recorder.js` | Records from the microphone. Nothing is uploaded. |
+| `assets/js/sequencer/screen.js` | Draws the 72×40 screen. |
+| `assets/js/sequencer/model.js` | Poses, opened view and colours of the 3D model. |
+| `static/models/sequencer.glb` | The model. |
+
+```mermaid
+flowchart LR
+  keys[Keys on the model,<br>pattern grid, keyboard] --> loop[loop.js]
+  link[Shared link] <--> loop
+  loop --> screen[screen.js] --> stage[stage.js]
+  loop -->|key lights| stage
+  loop --> synth[synth.js] --> speaker((Sound))
+  mic((Microphone)) --> recorder[recorder.js] -->|sample slot 1| synth
+```
+
+The controls follow the firmware plan: eight tracks (kick, snare, hat, clap, bass, lead, sample A as pads, sample B as notes) of 16 steps.
+
+| Key | What it does | After SHIFT |
+| --- | --- | --- |
+| 1 to 16 | Turn a step on or off. In WRITE: play a note. In TRACK: pick a track. | |
+| PLAY | Start or stop | |
+| WRITE | Play live, into the loop while it runs | Echo on or off |
+| TRACK | Pick a track with 1 to 8 | Clear the track |
+| Wheel | Note of the step placed last. On drums: tuning. | Tempo |
+
+**Shared links** look like `/sequencer/#loop=108.1.77777777.0---0---…`: tempo, echo, the tuning of each track (7 is neutral), then 16 characters per track. A character is a note in hex, or `-` for an empty step. Recordings are not in the link.
+
+**The model** follows the same rules as the [music player's](#change-the-model). Its nodes are listed in `model.js`; `ring` and `eyelet_nut` are optional. The materials that change colour are `shell`, `panel`, `key`, `fn`, `label` and `mark`.
 
 ## Deploy
 
