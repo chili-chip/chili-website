@@ -36,6 +36,7 @@ If the build fails with a theme error, the submodule is missing or out of date: 
 | `content/posts/<slug>/index.md` | Blog posts. Images sit next to `index.md` in the same folder (`featured.png` is the cover). Set `authors: ["<id>"]` in the front matter; ids are files in `data/authors/`. Always name a person: the site-wide "chilichip" author box is off (`showAuthor = false` in `params.toml`), so a post without `authors` has no byline. Set `ai: [...]` to what generative AI made or helped make (`art`, `sound`, `text`, `code`); a post with any of them shows *Written with AI help, edited by …* under its title, linked to the [How we use AI](content/ai/index.md) page (`layouts/partials/ai-use-note.html`). Leave it empty when no AI was used. |
 | `content/docs/` | Documentation: the `/docs/` hub page, which links the MkDocs sites (console SDK, game SDK, creator, CLI, citsy), and the console pages in `vgc-zero/` (they set `authors` like posts). |
 | `content/about/index.md` | The About page: who we are and a short bio per team member. Linked from the top menu and the footer (`menus.en.toml`). Team members are cards made with the `team` and `team-member` shortcodes; add a new one there and in `data/authors/`. Pass `image="img/authors/<id>.jpg"` to show a photo instead of initials. |
+| `content/music-player/index.md` | The music player landing page. All copy, specs and the project status are in its front matter; see [Music player page](#music-player-page). |
 | `content/games/<game>/index.md` | One page per game. Set `authors: ["<id>"]` like on posts; it shows an author box and lists the game on the author's page. The playable web build is embedded with the `game-iframe` shortcode (below). |
 | `data/authors/<id>.json` | Post authors (name, bio, `image`, links), see [Blowfish: Multiple Authors](https://blowfish.page/docs/multi-author/). `image` is a path under `assets/`: put a square photo (512×512 JPEG, no EXIF/GPS data) in `assets/img/authors/<id>.jpg`. Hugo crops it to the round avatar. |
 | `layouts/shortcodes/` | Our own shortcodes: `game-iframe`, `screenshot`, `team` and `team-member` (About page cards). |
@@ -55,6 +56,51 @@ Embed a game (its web build is usually hosted on GitHub Pages of the game's repo
 ```md
 {{< game-iframe url="https://snek-game.chilichip.eu/" width="600" height="600" title="Snek" >}}
 ```
+
+## Music player page
+
+`/music-player/` shows the pocket music player we are designing: a 3D model that turns as you scroll, with a screen and buttons that work. "Chili Jam" is a working name.
+
+![The music player page](content/music-player/featured.png)
+
+| File | What it does |
+| --- | --- |
+| `content/music-player/index.md` | All copy. Update `specs`, `status` and `faq` here as the project moves. |
+| `layouts/music-player/single.html` | The page. |
+| `assets/css/music-player.css` | Styles, from the [chilichip design system](https://github.com/chili-chip/chilichip-brand). Fonts are in `static/fonts/` (SIL OFL). |
+| `assets/js/music-player/player.js` | What each key does. No drawing or sound, tested by `player.test.mjs`. |
+| `assets/js/music-player/screen.js` | Draws the 128×128 screen, with the SDK's own font (`font.js`). |
+| `assets/js/music-player/tunes.js`, `synth.js` | The six demo tunes, written as notes and played with Web Audio. No sound files. |
+| `assets/js/music-player/stage.js` | The 3D scene: poses, opened view, colours, drag and tap. |
+| `static/models/music-player.glb` | The model. |
+
+```mermaid
+flowchart LR
+  keys[Keys on the model<br>or buttons on the page] --> player[player.js]
+  player --> screen[screen.js] --> stage[stage.js]
+  player --> synth[synth.js] --> speaker((Sound))
+  tunes[tunes.js] --> player
+  tunes --> synth
+  glb[music-player.glb] --> stage
+```
+
+Run the tests with `npm test`.
+
+### Change the model
+
+Replace `static/models/music-player.glb`. The page finds parts by name, so the file needs:
+
+- **Axes:** front to +Z, up is +Y, body centred on the origin, real size in metres.
+- **Nodes:** `shell_front`, `shell_back`, `display`, `screen`, `board`, `battery`, `clip`, `wheel` (origin on its axis), `hold`, `key_play`, `key_prev`, `key_next`, `key_back`, `key_heart`.
+- **Materials that change colour:** `shell`, `keys`, `glyph`, `glyph_play`, `mark`.
+
+Compress it first:
+
+```sh
+npx @gltf-transform/cli optimize in.glb static/models/music-player.glb --compress meshopt --flatten false --join false --instance false --palette false --simplify false
+```
+
+Then make new pictures: `content/music-player/player.png` (shown before the 3D loads and when WebGL is off) and `featured.png` (share image).
 
 ## Deploy
 

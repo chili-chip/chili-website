@@ -1,0 +1,193 @@
+{{/*
+  Music player landing page. Copy lives in the front matter of content/music-player/index.md,
+  styles in assets/css/music-player.css, the 3D demo in assets/js/music-player/.
+*/}}
+{{ define "main" }}
+{{ $p := .Params }}
+{{ $alg := site.Params.fingerprintAlgorithm | default "sha512" }}
+{{ $css := resources.Get "css/music-player.css" | resources.Minify | resources.Fingerprint $alg }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+
+<article class="mp" data-music-player>
+  <div class="mp-tour">
+    {{/* The picture shows until the 3D player is ready, and stays when WebGL is unavailable */}}
+    <div class="mp-stage" data-stage data-pose="hero" data-colour="chili" data-model="{{ "models/music-player.glb" | relURL }}">
+      <div class="mp-backdrop" aria-hidden="true"></div>
+      {{ with .Resources.Get "player.png" }}
+        {{ $img := .Resize "1200x webp q88" }}
+        <img class="mp-still nozoom" src="{{ $img.RelPermalink }}" width="{{ $img.Width }}" height="{{ $img.Height }}" fetchpriority="high"
+          alt="Drawing of {{ $p.name }}: a red, keychain-sized music player with a square screen, five black keys and a thumb wheel.">
+      {{ end }}
+      <canvas role="img" aria-label="3D model of {{ $p.name }}. Drag to turn it, tap its keys to use it."></canvas>
+      <div class="mp-labels" aria-hidden="true">
+        {{ range $p.parts }}<span data-label="{{ .part }}">{{ .label }}</span>{{ end }}
+      </div>
+    </div>
+
+    <div class="mp-steps">
+      <header class="mp-step mp-hero is-current" data-step="hero">
+        <h1>{{ $p.hero.title }}</h1>
+        <p class="mp-lead">{{ $p.hero.text }}</p>
+        <div class="mp-actions">
+          <button type="button" class="mp-btn mp-live" data-press="play" data-play-label="Press play">Press play</button>
+          <a class="mp-btn mp-btn-line" {{ partial "cc-link-attrs.html" $p.hero.follow.url | safeHTMLAttr }}>{{ $p.hero.follow.label }}</a>
+        </div>
+        <p class="mp-note">{{ $p.hero.note }}</p>
+      </header>
+
+      {{ range $p.steps }}
+        <section class="mp-step" data-step="{{ .pose }}">
+          <h2>{{ .title }}</h2>
+          <p>{{ .text }}</p>
+          {{ if .controls }}
+            <div class="mp-keys mp-live" role="group" aria-label="{{ $p.name }} buttons">
+              <button type="button" data-press="back">Back</button>
+              <button type="button" data-press="up">Wheel up</button>
+              <button type="button" data-press="heart">Like</button>
+              <button type="button" data-press="prev">Previous</button>
+              <button type="button" data-press="select">Wheel click</button>
+              <button type="button" data-press="next">Next</button>
+              <button type="button" data-press="hold">Lock</button>
+              <button type="button" data-press="down">Wheel down</button>
+              <button type="button" class="mp-key-play" data-press="play" data-play-label="Play">Play</button>
+            </div>
+            <p class="mp-note mp-live">On the playing screen the wheel sets the volume. In a menu it moves the selection.</p>
+          {{ end }}
+          {{ if .parts }}
+            <ul class="mp-parts">
+              {{ range $p.parts }}<li>{{ .label }}</li>{{ end }}
+            </ul>
+          {{ end }}
+          {{ if .colours }}
+            <fieldset class="mp-colours mp-live">
+              <legend class="sr-only">Colour</legend>
+              {{ range $i, $colour := $p.colours }}
+                <label>
+                  <input type="radio" name="colour" value="{{ .id }}" {{ if not $i }}checked{{ end }}>
+                  <span class="mp-swatch" data-swatch="{{ .id }}"></span>{{ .label }}
+                </label>
+              {{ end }}
+            </fieldset>
+          {{ end }}
+        </section>
+      {{ end }}
+    </div>
+    <p class="sr-only" role="status" data-status></p>
+  </div>
+
+  {{ with $p.size }}
+    <section class="mp-size">
+      <div class="mp-wrap">
+        <div>
+          <h2>{{ .title }}</h2>
+          <p>{{ .text }}</p>
+        </div>
+        {{/* To scale, 1 unit = 1 mm. Bank card: ISO/IEC 7810 ID-1, 85.6 x 54 mm. AA cell: 14.5 x 50.5 mm. */}}
+        {{ $w := float .width }}{{ $h := float .height }}
+        {{ $base := 60.0 }}{{ $x := 92.0 }}{{ $y := sub $base $h }}
+        <svg viewBox="0 0 {{ add $x $w 24 }} 71" role="img" aria-label="Drawn to scale: a bank card, {{ $p.name }} and an AA battery side by side. The player is {{ .width }} by {{ .height }} millimetres.">
+          <g class="mp-thing">
+            <rect x="0.3" y="6" width="85.6" height="54" rx="3.2"/>
+            <rect class="mp-detail" x="9" y="24" width="12" height="9.5"/>
+            <path class="mp-detail" d="M9 47h34M9 51.5h20"/>
+          </g>
+          <g class="mp-player">
+            <path class="mp-shell" d="M{{ $x }} {{ $y }}h{{ sub $w 5 }}l5 5v{{ sub $h 5 }}h-{{ $w }}z"/>
+            <path class="mp-dark" d="M{{ add $x 5 }} {{ add $y 3 }}h22v22h-22zM{{ add $x 3 }} {{ add $y 28 }}h9v4h-9zM{{ add $x 20 }} {{ add $y 28 }}h9v4h-9zM{{ add $x 2 }} {{ add $y 36 }}h8v8h-8zM{{ add $x 11.5 }} {{ add $y 35 }}h9v10h-9zM{{ add $x 22 }} {{ add $y 36 }}h8v8h-8zM{{ add $x $w }} {{ add $y 7 }}h2v12h-2z"/>
+          </g>
+          <g class="mp-thing">
+            <path d="M{{ add $x $w 13.5 }} 9.5v-1.5h5v1.5"/>
+            <rect x="{{ add $x $w 8.8 }}" y="9.5" width="14.5" height="50.5" rx="1"/>
+            <path class="mp-detail" d="M{{ add $x $w 8.8 }} 22h14.5"/>
+          </g>
+          <g class="mp-caption">
+            <text x="43" y="68">Bank card</text>
+            <text x="{{ add $x (div $w 2) }}" y="68">{{ .width }} × {{ .height }} mm</text>
+            <text x="{{ add $x $w 16 }}" y="68">AA</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+  {{ end }}
+
+  {{ with $p.card }}
+    <section class="mp-card">
+      <form class="mp-wrap" data-card>
+        <div>
+          <h2>{{ .title }}</h2>
+          <p>{{ .text }}</p>
+          <fieldset class="mp-choice">
+            <legend>Card</legend>
+            {{ range .sizes }}
+              <label><input type="radio" name="size" value="{{ . }}" {{ if eq . 128 }}checked{{ end }}><span>{{ if ge . 1000 }}{{ div . 1000 }} TB{{ else }}{{ . }} GB{{ end }}</span></label>
+            {{ end }}
+          </fieldset>
+          <fieldset class="mp-choice">
+            <legend>Quality</legend>
+            {{ range .qualities }}
+              <label><input type="radio" name="quality" value="{{ .kbps }}" {{ if eq .kbps 160 }}checked{{ end }}><span>{{ .label }}<small>{{ .detail }}</small></span></label>
+            {{ end }}
+          </fieldset>
+        </div>
+        <output class="mp-answer">
+          <strong data-hours>1,778</strong> hours of music
+          <span>That is <b data-days>74</b> days without a repeat.</span>
+        </output>
+      </form>
+    </section>
+  {{ end }}
+
+  <section class="mp-facts">
+    <div class="mp-wrap">
+      {{ with $p.specs }}
+        <div>
+          <h2>{{ .title }}</h2>
+          <p>{{ .text }}</p>
+          <dl class="mp-specs">
+            {{ range .items }}<div><dt>{{ .name }}</dt><dd>{{ .value }}</dd></div>{{ end }}
+          </dl>
+        </div>
+      {{ end }}
+      {{ with $p.status }}
+        <div class="mp-status">
+          <h2>{{ .title }}</h2>
+          <ol>
+            {{ range .items }}
+              <li data-state="{{ lower .state }}"><span>{{ .state }}</span><h3>{{ .name }}</h3><p>{{ .text }}</p></li>
+            {{ end }}
+          </ol>
+        </div>
+      {{ end }}
+    </div>
+  </section>
+
+  {{ with $p.faq }}
+    <section class="mp-faq">
+      <div class="mp-wrap">
+        <h2>{{ .title }}</h2>
+        <div>
+          {{ range .items }}
+            <details><summary>{{ .q }}</summary><p>{{ .a | markdownify }}</p></details>
+          {{ end }}
+        </div>
+      </div>
+    </section>
+  {{ end }}
+
+  {{ with $p.cta }}
+    <section class="mp-cta">
+      <div class="mp-wrap">
+        <h2>{{ .title }}</h2>
+        <p>{{ .text }}</p>
+        <a class="mp-btn mp-btn-dark" {{ partial "cc-link-attrs.html" .url | safeHTMLAttr }}>{{ .label }}</a>
+      </div>
+    </section>
+  {{ end }}
+
+  <div class="mp-wrap mp-end">{{ partial "ai-use-note.html" . }}</div>
+</article>
+
+{{ $opts := dict "minify" hugo.IsProduction "format" "esm" "targetPath" "js/music-player.js" }}
+{{ $script := resources.Get "js/music-player/index.js" | js.Build $opts | resources.Fingerprint $alg }}
+<script type="module" src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}"></script>
+{{ end }}

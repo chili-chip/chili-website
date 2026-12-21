@@ -178,6 +178,16 @@ img.logo {
   border-top: 1px solid var(--cc-border);
 }
 
+/* Let the menu wrap between items instead of inside words */
+#site-footer nav ul {
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+}
+
+#site-footer nav a {
+  white-space: nowrap;
+}
+
 /* About page team cards */
 .cc-team {
   display: grid;
