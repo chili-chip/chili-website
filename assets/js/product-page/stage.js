@@ -255,7 +255,7 @@ function lightUp(part, colour) {
       return;
     }
     mesh.userData.unlit ??= mesh.material;
-    mesh.userData.lit ??= new THREE.MeshStandardMaterial({ roughness: 0.4, emissiveIntensity: 0.4 });
+    mesh.userData.lit ??= new THREE.MeshStandardMaterial({ roughness: 0.4, emissiveIntensity: 0.8 });
     mesh.material = colour ? mesh.userData.lit : mesh.userData.unlit;
     if (colour) {
       mesh.material.color.set(colour);

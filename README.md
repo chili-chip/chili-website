@@ -150,7 +150,7 @@ The firmware decides what each key does. The page differs in one thing: a tap on
 
 **Shared links** look like `/sequencer/#loop=108.0---0---…`: the tempo, then 16 characters per track. A character is a note (0 to 36 as `0-9a-zA`) or `-` for an empty step. Recordings are not in the link.
 
-**The model** follows the same rules as the [music player's](#change-the-model). Its nodes are listed in `model.js`; `ring` and `eyelet_nut` are optional. The materials that change colour are `shell`, `panel`, `key`, `fn`, `label` and `mark`.
+**The model** follows the same rules as the [music player's](#change-the-model). Its nodes are listed in `model.js`. The materials that change colour are `shell`, `panel`, `key`, `fn`, `label` and `mark`.
 
 ## Deploy
 
