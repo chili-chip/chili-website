@@ -191,11 +191,6 @@ function enterChapter(name) {
   }
   if (chapter && !recording) {
     toy.select(TRACKS.indexOf(chapter.show));
-    if (!toy.playing) {
-      for (let i = 0; i < 4; i++) {
-        loop.render(4096); // skip the sound a track makes when it is picked: nobody pressed a key
-      }
-    }
   }
   update();
 }

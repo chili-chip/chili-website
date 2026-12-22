@@ -57,6 +57,11 @@ export class ChiliLoop {
   get playing() { return this.m._loop_playing() === 1; }
   get step() { return this.m._loop_step(); }
   get track() { return this.m._loop_track(); }
+  /** Picks a track (0 to 7) without playing its sound. */
+  set track(index) { this.m._loop_set_track(index); }
+  /** Beats per minute, 60 to 200. */
+  get tempo() { return this.m._loop_tempo(); }
+  set tempo(bpm) { this.m._loop_set_tempo(bpm); }
   get recording() { return this.m._loop_recording() === 1; }
   get volume() { return (this.m._loop_volume() / 16) ** 2; }
 

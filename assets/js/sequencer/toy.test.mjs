@@ -80,6 +80,13 @@ test('a tap on SHIFT lasts until the next key', async () => {
   assert.equal(toy.shift, false);
 });
 
+test('scrolling to another track is silent', async () => {
+  const { toy, wait } = await setUp();
+  toy.select(BASS);
+  assert.equal(toy.track, BASS);
+  assert.equal(wait(300), 0);
+});
+
 test('the tempo can be set and leaves SHIFT alone', async () => {
   const { toy } = await setUp();
   toy.tempo = 76;

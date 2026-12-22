@@ -6,7 +6,6 @@ export const STEPS = 16;
 export const TEMPO = { min: 60, max: 200 };
 const NOTES = '0123456789abcdefghijklmnopqrstuvwxyzA'; // 0 to 36 in a shared link
 const LINK = new RegExp(`^(\\d{2,3})\\.([0-9a-zA-]{${TRACKS.length * STEPS}})$`);
-const TEMPO_BYTE = 12; // in a .loop file
 
 /**
  * Reads a loop from its text form: tempo, then 16 characters per track, a note or "-".
@@ -62,14 +61,11 @@ export class Toy {
   }
 
   get tempo() {
-    return this.#loop.save()[TEMPO_BYTE];
+    return this.#loop.tempo;
   }
 
   set tempo(value) {
-    const { shift } = this;
-    this.holdShift(true);
-    this.#loop.wheel(value - this.tempo);
-    this.holdShift(shift);
+    this.#loop.tempo = value;
   }
 
   load({ tempo, pattern }) {
@@ -110,16 +106,13 @@ export class Toy {
     this.holdShift(false);
   }
 
-  /** Put a track on the keys, ready to set its steps. */
+  /** Put a track on the keys without a sound, ready to set its steps. */
   select(track) {
     this.holdShift(false);
     if (this.live) {
       this.#loop.press(KEY.WRITE);
     }
-    if (track !== this.track) {
-      this.#loop.press(KEY.TRACK);
-      this.#loop.press(track);
-    }
+    this.#loop.track = track;
   }
 
   toggle(track, step) {

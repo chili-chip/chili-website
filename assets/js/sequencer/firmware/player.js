@@ -16,7 +16,7 @@ class Queue extends AudioWorkletProcessor {
     this.blocks = []; this.at = 0; this.played = 0;
     this.port.onmessage = (e) => this.blocks.push(e.data);
   }
-  process(inputs, outputs) {
+  process(_, outputs) {
     const [left, right] = outputs[0];
     for (let i = 0; i < left.length; i++) {
       const block = this.blocks[0];
@@ -25,19 +25,44 @@ class Queue extends AudioWorkletProcessor {
       this.at += 2; this.played++;
       if (this.at >= block.length) { this.blocks.shift(); this.at = 0; }
     }
-    this.port.postMessage({ played: this.played, input: inputs[0][0] });
+    this.port.postMessage({ played: this.played });
     return true;
   }
 }
 registerProcessor('loop-queue', Queue);`;
 
+// Linear resampling to the rate of the loop. The filter in front removes what would alias.
+const MICROPHONE = `
+class Microphone extends AudioWorkletProcessor {
+  constructor() { super(); this.at = 0; this.last = 0; }
+  process([[input]]) {
+    if (!input) return true;
+    const step = sampleRate / ${SAMPLE_RATE};
+    const out = [];
+    for (; this.at < input.length; this.at += step) {
+      const i = Math.floor(this.at);
+      const before = i ? input[i - 1] : this.last;
+      out.push(before + (input[i] - before) * (this.at - i));
+    }
+    this.at -= input.length;
+    this.last = input[input.length - 1];
+    this.port.postMessage(Float32Array.from(out));
+    return true;
+  }
+}
+registerProcessor('loop-microphone', Microphone);`;
+
+async function addWorklet(context, code) {
+  const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+  await context.audioWorklet.addModule(url);
+  URL.revokeObjectURL(url);
+}
+
 export class Player {
   /** Call from a click or key press: browsers only start sound then. */
   static async start(loop) {
     const context = new AudioContext({ sampleRate: SAMPLE_RATE, latencyHint: 'interactive' });
-    const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
-    await context.audioWorklet.addModule(url);
-    URL.revokeObjectURL(url);
+    await addWorklet(context, WORKLET);
     await context.resume();
     return new Player(loop, context);
   }
@@ -49,7 +74,6 @@ export class Player {
     this.node.connect(context.destination);
     this.sent = 0; // frames
     this.node.port.onmessage = ({ data }) => {
-      if (data.input && loop.recording) loop.microphone(data.input);
       this.#fill(data.played);
     };
     this.#fill(0);
@@ -68,12 +92,22 @@ export class Player {
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });
-    this.microphone = this.context.createMediaStreamSource(stream);
-    this.microphone.connect(this.node);
+    // A context of its own, at the rate of the microphone: Firefox refuses to mix rates.
+    const context = new AudioContext();
+    await addWorklet(context, MICROPHONE);
+    const source = context.createMediaStreamSource(stream);
+    const filter = context.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 13000;
+    const node = new AudioWorkletNode(context, 'loop-microphone', { numberOfOutputs: 0 });
+    node.port.onmessage = ({ data }) => { if (this.loop.recording) this.loop.microphone(data); };
+    source.connect(filter).connect(node);
+    this.microphone = { context, stream };
   }
 
   async stop() {
-    this.microphone?.mediaStream.getTracks().forEach((t) => t.stop());
+    this.microphone?.stream.getTracks().forEach((t) => t.stop());
+    await this.microphone?.context.close();
     await this.context.close();
   }
 }
