@@ -31,7 +31,7 @@ steps:
     text: "A sleeve, a strap, a waistband. The steel clip holds on, and it slides off when you want the player flat."
   - pose: "sync"
     title: "Syncs at home. Plays anywhere."
-    text: "While it charges, it fetches new music from your Jellyfin server over Wi-Fi. Outside, Wi-Fi stays off. Your plays and likes go back to the server next time you are home."
+    text: "While it charges, it fetches your playlists and favourite albums from your Jellyfin server over Wi-Fi. Outside, Wi-Fi stays off. Your plays and favourites go back to the server next time you are home."
   - pose: "inside"
     title: "Two screws and you're in."
     text: "The battery is on a plug, so you can replace it when it wears out. We plan to publish the board, the case and the firmware, like everything else we make."
@@ -78,10 +78,7 @@ card:
   text: "Your music lives on a microSD card that you can swap. Jellyfin can shrink songs on the way to the player, or you can keep the originals."
   sizes: [32, 128, 512, 1000]
   qualities:
-    - label: "Small"
-      detail: "Opus 96"
-      kbps: 96
-    - label: "High"
+    - label: "Shrunk"
       detail: "Opus 160"
       kbps: 160
     - label: "MP3"
@@ -106,7 +103,7 @@ specs:
     - name: "Sound out"
       value: "3.5 mm jack, Bluetooth (SBC)"
     - name: "Files"
-      value: "MP3, AAC, FLAC, Opus"
+      value: "MP3, FLAC, Opus"
     - name: "Storage"
       value: "microSD, up to 1 TB"
     - name: "Wireless"
@@ -124,7 +121,7 @@ status:
       text: "Size, screen, controls and parts are chosen."
     - state: "Now"
       name: "Design"
-      text: "We are drawing the board, modelling the case and writing the firmware."
+      text: "We are drawing the board and modelling the case. The first firmware runs in a simulator."
     - state: "Next"
       name: "First prototype"
       text: "Build one, listen to it and measure the battery."
@@ -139,6 +136,8 @@ faq:
       a: "No. There is no price, no date and no waiting list yet. Join our Discord to hear about the first prototype."
     - q: "Do I need a Jellyfin server?"
       a: "No. You can copy files to the card from a computer. Jellyfin adds the automatic sync."
+    - q: "Does it play AAC or M4A files?"
+      a: "Not from the card in the first version. Songs that come from Jellyfin are converted to Opus on the way, so those work."
     - q: "What is Jellyfin?"
       a: "Free, open source software that runs on your own computer or home server and keeps your music and films in one library. We are not part of the Jellyfin project. See [jellyfin.org](https://jellyfin.org)."
     - q: "Does it play Spotify or other streaming services?"

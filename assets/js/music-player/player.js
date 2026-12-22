@@ -4,7 +4,7 @@ import { ALBUMS, TUNES, duration } from './tunes.js';
 export const VOLUME_STEPS = 10;
 /** Previous restarts the tune after this many seconds. */
 const RESTART_AFTER = 3;
-const HOME = ['Playing', 'Albums', 'Liked', 'Sync'];
+const HOME = ['Playing', 'Albums', 'Favourites', 'Sync'];
 
 export class Player {
   screen = 'now';

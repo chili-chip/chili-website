@@ -68,7 +68,7 @@ function drawNow(ctx, player, time, showVolume) {
 
 function drawList(ctx, player, time) {
   const { rows, cursor } = player;
-  const title = { home: 'Chilichip', albums: 'Albums', album: player.album.title, liked: 'Liked' }[player.screen];
+  const title = { home: 'Chilichip', albums: 'Albums', album: player.album.title, liked: 'Favourites' }[player.screen];
   statusBar(ctx, title, rows.length ? `${cursor + 1}/${rows.length}` : '');
   if (!rows.length) {
     centred(ctx, 'Nothing yet', 48, MIST, 1);
