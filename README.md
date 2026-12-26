@@ -153,9 +153,9 @@ The model is the case design with the real board inside. Every electrical part o
 | `pads` | 22 | the rubber button pads (`export.html`) |
 | `board` | 0 | `pcb` and one node per part, from the KiCad design (`board.glb`) |
 | U1, C3, ... | 7 to 17, or -7 to -17 | each part leaves its own side of the board, the middle ones furthest. The distance is in the GLB (`extras.open`). |
-| `battery`, `speaker` | -27, -40 | the 502540 cell and a 15 x 9 mm speaker, with their leads to J2 and J4 (`export.html`) |
+| `battery`, `speaker` | -27, -40 | the 502540 cell, and a 15 x 11 x 3 mm speaker standing on its edge in the chin, with their leads to J2 and J4 (`export.html`) |
 
-The board comes from [chilichip-console-hardware](https://github.com/chili-chip/chilichip-console-hardware) (now: PR 19, commit `34a8162`). When the board changes, rebuild it. You need Docker and Playwright's Chromium:
+The board comes from [chilichip-console-hardware](https://github.com/chili-chip/chilichip-console-hardware) (PR 19, merged; the parts and positions are the same as at commit `34a8162`). When the board changes, rebuild it. You need Docker and Playwright's Chromium:
 
 ```sh
 scripts/console-case/kicad-export.sh ../chilichip-console-hardware /tmp/board.glb   # KiCad's 3D export, in Docker

@@ -176,22 +176,20 @@ function battery() {
   return group;
 }
 
-// Micro speaker in the chin, facing the grille in the back
+// 15 x 11 x 3 mm speaker (as in Chili Loop), standing on its edge in the chin, sound out of the bottom edge
 function speaker() {
   const group = new THREE.Group();
   group.name = 'speaker';
-  const y = -47, z = -7.6;
-  const box = new THREE.Mesh(extrude(rrect(15, 9, 1.2), 2.4), plastic(0x2b2a2c, 0.6));
-  box.position.set(0, y, z + 0.2);
-  const cone = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.9, 0.3, 20), plastic(0x6b6e73, 0.8, { clearcoat: 0 }));
-  cone.rotation.x = Math.PI / 2;
-  cone.position.set(0, y, z + 0.05); // the membrane faces the grille
-  const magnet = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.6, 20), metal(0xc2c5ca, 0.3));
-  magnet.rotation.x = Math.PI / 2;
-  magnet.position.set(0, y, z + 3);
+  const y = -48.9, z = -1.9; // centre: below the board, 3 mm deep in y, 11 mm in z
+  const box = new THREE.Mesh(new THREE.BoxGeometry(15, 2.6, 11), plastic(0x2b2a2c, 0.6));
+  box.position.set(0, y + 0.2, z);
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(4, 4.4, 0.3, 20), plastic(0x6b6e73, 0.8, { clearcoat: 0 }));
+  cone.position.set(0, y - 1.25, z); // the membrane faces the holes in the bottom edge
+  const magnet = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.5, 20), metal(0xc2c5ca, 0.3));
+  magnet.position.set(0, y + 1.6, z);
   group.add(box, cone, magnet);
   const [jx, jy] = P(44.5, 51); // J4
-  group.add(lead([[7.5, y + 2, z + 2], [17.8, -43, -3.2], [17.8, -14, -2.8], [jx - 1.5, jy, -2.6]], [0xd02a2a, 0x151515]));
+  group.add(lead([[7.5, y + 1, z - 3], [17.8, -43, -3.2], [17.8, -14, -2.8], [jx - 1.5, jy, -2.6]], [0xd02a2a, 0x151515]));
   group.add(plug(jx, jy));
   return group;
 }

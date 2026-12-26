@@ -410,7 +410,7 @@ const FRONT = 7.2, BACK = -8.6; // 5 mm battery (502540) behind the 1.6 mm board
 // A. Slab: tight two-part shell, square-ish corners, the brand's one cut corner,
 // an 8 mm chin below the board, and the keyring tunnel at the bottom-back edge.
 function slab(o = {}) {
-  const W = 54, H = 96, CY = 44 - H / 2, R = 3, CUT = 7, b = 0.9;
+  const W = 54, H = 96, CY = 44 - H / 2, R = 3, CUT = 3, b = 0.9; // 2026-12-26 (Kacper): 3 mm cut, was 7, so the board corner stays inside
   const front = o.front ?? COL.chili, back = o.back ?? COL.ink;
   const grp = new THREE.Group(); const parts = {};
   const split = -1.0; // seam just behind the board
@@ -447,10 +447,14 @@ function slab(o = {}) {
   grp.userData.key = ko.K;
   // back details: speaker grille, screws, label
   const bz = BACK - 0.02;
-  parts.back.add(grille(0, CY - H / 2 + 5, bz, 5, 4, 2.6, 0.7)); // over the speaker in the chin, below the board
   // 2026-12-11 (Kacper): 3 screws: top-left, bottom-left, bottom-right (the keyring boss). No screw in the cut top-right
   // corner, which is also the antenna corner: a reusable plastic latch holds it (inside, not modelled), no metal near the RM2.
   const yb = CY - H / 2;
+  // sound holes in the bottom edge, under the speaker that stands on its edge in the chin
+  for (const z of [-3.4, -5.6]) for (let i = -2; i <= 2; i++) {
+    const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.3, 16), new THREE.MeshStandardMaterial({ color: 0x0d0b0b, roughness: 1 }));
+    hole.position.set(i * 2.6 + (z < -4 ? 1.3 : 0), yb - 0.02, z); parts.back.add(hole);
+  }
   const screws = [[-W / 2 + 4.5, 44 - 4.5], [-W / 2 + 4.5, yb + 4.5], [W / 2 - KEY_SCREW, yb + KEY_SCREW]];
   parts.screws = new THREE.Group();
   for (const [x, y, kind] of screws) parts.screws.add(screwHead(x, y, BACK - 0.25, true, kind === 'nylon'));
