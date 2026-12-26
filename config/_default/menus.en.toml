@@ -1,7 +1,7 @@
 [[main]]
 identifier = "vgc-zero"
 name = "console"
-pageRef = "docs/vgc-zero/discover-vgc-zero"
+pageRef = "console"
 weight = 1
 
 [[main]]
@@ -75,7 +75,7 @@ weight = 9
 
 [[footer]]
 name = "console"
-pageRef = "docs/vgc-zero/discover-vgc-zero"
+pageRef = "console"
 weight = 1
 
 [[footer]]

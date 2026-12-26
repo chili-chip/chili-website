@@ -1,0 +1,41 @@
+/* Parts that only the console page has. The rest is in product-page.css. */
+
+/* Things that need the script */
+.mp:not(.is-playable) .cn-script { display: none; }
+
+/* The console's buttons on the page: a second way to play, also without the 3D model */
+.cn-pad { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
+.cn-pad button {
+  width: 3rem; height: 3rem; padding: 0; border: 0;
+  background: var(--mp-surface); box-shadow: inset 0 0 0 1px var(--mp-line); color: var(--mp-text);
+  font: 500 0.85rem/1 'IBM Plex Mono', ui-monospace, monospace; cursor: pointer;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+.cn-pad button:hover { box-shadow: inset 0 0 0 1px var(--mp-text); }
+.cn-pad button:active { background: var(--mp-line); }
+.cn-dpad { display: grid; grid-template-columns: repeat(3, 3rem); grid-template-rows: repeat(3, 3rem); }
+/* as on the console: two rows of two, the right column a little higher */
+.cn-face { display: grid; grid-template-columns: repeat(2, 3rem); gap: 0.6rem 0.9rem; }
+.cn-dpad [data-press='up'] { grid-area: 1 / 2; }
+.cn-dpad [data-press='left'] { grid-area: 2 / 1; }
+.cn-dpad [data-press='right'] { grid-area: 2 / 3; }
+.cn-dpad [data-press='down'] { grid-area: 3 / 2; }
+.cn-dpad button::before { content: '▲'; display: inline-block; }
+.cn-dpad [data-press='right']::before { rotate: 90deg; }
+.cn-dpad [data-press='down']::before { rotate: 180deg; }
+.cn-dpad [data-press='left']::before { rotate: 270deg; }
+.cn-face button { border-radius: 50%; }
+.cn-face [data-press='x'] { grid-area: 1 / 1; }
+.cn-face [data-press='y'] { grid-area: 1 / 2; translate: 0 -0.5rem; }
+.cn-face [data-press='b'] { grid-area: 2 / 1; }
+.cn-face [data-press='a'] { grid-area: 2 / 2; translate: 0 -0.5rem; }
+.cn-small { display: flex; flex-direction: column; gap: 0.4rem; }
+.cn-small button { width: 5rem; height: 2.25rem; border-radius: 1.2rem; }
+
+.cn-keys { width: 100%; max-width: 30rem; margin: 0; border-top: 1px solid var(--mp-line); }
+.cn-keys div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 1rem; padding-block: 0.45rem; border-bottom: 1px solid var(--mp-line); font-size: 0.95rem; line-height: 1.5; }
+.cn-keys dt { font-weight: 600; }
+.cn-keys dd { margin: 0; color: var(--mp-muted); }
+
+.cn-games { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.cn-games li { padding: 0.3rem 0.7rem; background: var(--mp-surface); box-shadow: inset 0 0 0 1px var(--mp-line); font: 500 0.85rem/1.4 'IBM Plex Mono', ui-monospace, monospace; }

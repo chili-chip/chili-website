@@ -59,7 +59,8 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Test the page scripts
+      # Unit tests, the page scripts and the console model check (module names, size budget)
+      - name: Test
         run: npm test
 
       # Previews use root-relative links, so they work on the preview hostname

@@ -1,0 +1,83 @@
+{{/*
+  Console landing page. Copy lives in the front matter of content/console/index.md,
+  styles in assets/css/product-page.css and console.css, the demo in assets/js/console/.
+  The OS and games it runs are in static/console/web/ (scripts/console-web/build.sh).
+*/}}
+{{ define "main" }}
+{{ $p := .Params }}
+{{ partial "product-page/styles.html" "css/console.css" }}
+
+{{ $alg := site.Params.fingerprintAlgorithm | default "sha512" }}
+<article class="mp" data-console data-web="{{ "console/web/" | relURL }}">
+  <div class="mp-tour">
+    {{/* The picture shows until the 3D model is ready, and stays when WebGL is unavailable */}}
+    <div class="mp-stage" data-stage data-pose="hero" data-model="{{ "models/console-case.glb" | relURL }}">
+      <div class="mp-backdrop" aria-hidden="true"></div>
+      {{ with .Resources.Get "console.png" }}
+        {{ $img := .Resize "1200x webp q88" }}
+        <img class="mp-still nozoom" src="{{ $img.RelPermalink }}" width="{{ $img.Width }}" height="{{ $img.Height }}" fetchpriority="high"
+          alt="{{ $p.name }}: a red handheld with a wide screen, a d-pad, four round buttons and two small ones.">
+      {{ end }}
+      <canvas tabindex="0" role="img" aria-label="3D model of the {{ $p.name }}, running its real software. Drag to turn it, press its buttons to play. With the model selected, the keyboard works too."></canvas>
+      <div class="mp-labels" aria-hidden="true">
+        {{ range $p.parts }}<span data-label="{{ .part }}">{{ .label }}</span>{{ end }}
+      </div>
+    </div>
+
+    <div class="mp-steps">
+      <header class="mp-step mp-hero is-current" data-step="hero">
+        <h1>{{ $p.hero.title }}</h1>
+        <p class="mp-lead">{{ $p.hero.text }}</p>
+        <div class="mp-actions">
+          <button type="button" class="mp-btn cn-script" data-turn-on>{{ $p.hero.play }}</button>
+          <a class="mp-btn mp-btn-line" {{ partial "cc-link-attrs.html" $p.hero.follow.url | safeHTMLAttr }}>{{ $p.hero.follow.label }}</a>
+        </div>
+        <p class="mp-note">{{ $p.hero.note }}</p>
+      </header>
+
+      {{ range $p.steps }}
+        <section class="mp-step" data-step="{{ .pose }}">
+          <h2>{{ .title }}</h2>
+          <p>{{ .text }}</p>
+          {{ if .buttons }}
+            <button type="button" class="mp-btn mp-live" data-open-full>Full screen</button>
+            <div class="cn-pad cn-script" role="group" aria-label="{{ $p.name }} buttons">
+              <div class="cn-dpad">
+                <button type="button" data-press="up"></button><button type="button" data-press="left"></button>
+                <button type="button" data-press="right"></button><button type="button" data-press="down"></button>
+              </div>
+              <div class="cn-small"><button type="button" data-press="start">Start</button><button type="button" data-press="select">Select</button></div>
+              <div class="cn-face">
+                <button type="button" data-press="y">Y</button><button type="button" data-press="x">X</button>
+                <button type="button" data-press="a">A</button><button type="button" data-press="b">B</button>
+              </div>
+            </div>
+            <dl class="cn-keys">
+              {{ range $p.keyboard }}<div><dt>{{ .do }}</dt><dd>{{ .get }}</dd></div>{{ end }}
+            </dl>
+          {{ end }}
+          {{ with .games }}
+            <ul class="cn-games">{{ range . }}<li>{{ . }}</li>{{ end }}</ul>
+          {{ end }}
+          {{ if .parts }}
+            <ul class="mp-parts">
+              {{ range $p.parts }}<li>{{ .label }}</li>{{ end }}
+            </ul>
+          {{ end }}
+        </section>
+      {{ end }}
+    </div>
+    <p class="sr-only" role="status" data-status></p>
+  </div>
+
+  <dialog class="mp-full" data-full aria-label="{{ $p.name }}, full screen">
+    <form class="mp-full-bar" method="dialog"><p>{{ $p.fullHint }}</p><button aria-label="Close full screen">Close</button></form>
+  </dialog>
+
+  {{ partial "product-page/end.html" . }}
+</article>
+
+{{ $opts := dict "minify" hugo.IsProduction "format" "esm" "targetPath" "js/console-page.js" }}
+{{ $script := resources.Get "js/console/index.js" | js.Build $opts | resources.Fingerprint $alg }}
+<script type="module" src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}"></script>
+{{ end }}
