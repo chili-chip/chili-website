@@ -80,11 +80,14 @@ window.exportCase = async () => {
 
 // The all-in-one board from KiCad (board.mjs). Each part lifts off its side of the board when the model
 // opens, the parts in the middle furthest, so the board opens like a dome.
+// Motion sensor, rumble and clock are not fitted on the launch console (Kacper, 2026-12-26). R61-R63 stay: I2C pull-ups
+const NOT_FITTED = ['U8', 'U9', 'U10', 'M1', 'C60', 'C61', 'C62', 'C63', 'C64', 'C65', 'C66', 'R60'];
+
 async function realBoard() {
   const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/board.glb');
   const board = new THREE.Group();
   board.name = 'board';
-  board.add(...scene.getObjectByName('pcb').parent.children);
+  board.add(...scene.getObjectByName('pcb').parent.children.filter((part) => !NOT_FITTED.includes(part.name)));
   const centre = (object) => new THREE.Box3().setFromObject(object).getCenter(new THREE.Vector3());
   const far = Math.hypot(25, 41.95);
   for (const part of board.children) {

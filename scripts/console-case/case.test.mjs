@@ -41,7 +41,7 @@ test('the board has one node per electrical part, each lifting off its own side'
   const doc = await readModel();
   const [board] = named(doc, 'board');
   const refs = board.listChildren().filter((node) => REF.test(node.getName()));
-  assert.ok(refs.length >= 80, `only ${refs.length} parts`);
+  assert.ok(refs.length >= 60, `only ${refs.length} parts`);
   for (const node of refs) {
     const { open } = node.getExtras();
     const front = node.getTranslation()[2] > -0.8; // mm: the back parts sit 1.6 mm behind the front
