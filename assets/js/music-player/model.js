@@ -24,5 +24,6 @@ export const player3d = {
   open,
   colours,
   key: /^key_[a-z]+$/,
-  controls: { wheel: 'select', hold: 'hold' },
+  controls: { wheel: 'wheel' },
+  slides: { hold: 2 },
 };

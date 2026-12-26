@@ -18,7 +18,8 @@
         <img class="mp-still nozoom" src="{{ $img.RelPermalink }}" width="{{ $img.Width }}" height="{{ $img.Height }}" fetchpriority="high"
           alt="Drawing of {{ $p.name }}: a red, keyring-sized box with sixteen square keys, some of them lit, a tiny screen and a speaker.">
       {{ end }}
-      <canvas role="img" aria-label="3D model of {{ $p.name }}. Drag to turn it, tap its keys to play."></canvas>
+      <canvas tabindex="0" role="img" aria-label="3D model of {{ $p.name }}. Drag to turn it, press its keys to play. Arrow keys turn its wheel, Enter pushes it."></canvas>
+      <p class="sq-hint" data-hint aria-hidden="true"></p>
       <div class="mp-labels" aria-hidden="true">
         {{ range $p.parts }}<span data-label="{{ .part }}">{{ .label }}</span>{{ end }}
       </div>
@@ -32,7 +33,7 @@
           <button type="button" class="mp-btn sq-script" data-press="play" data-play-label="Press play">Press play</button>
           <a class="mp-btn mp-btn-line" {{ partial "cc-link-attrs.html" $p.hero.follow.url | safeHTMLAttr }}>{{ $p.hero.follow.label }}</a>
         </div>
-        <p class="sq-script"><span data-shared-note hidden>{{ $p.hero.shared }} </span>{{ $p.hero.scroll }}</p>
+        <p class="sq-script"><span data-shared-note hidden>{{ $p.hero.shared }} </span><span data-returning-note hidden>{{ $p.hero.returning }} </span>{{ $p.hero.scroll }}</p>
         <p class="mp-note">{{ $p.hero.note }}</p>
       </header>
 
@@ -43,18 +44,44 @@
           {{ if eq .controls "steps" }}
             <p class="mp-note sq-keyboard mp-live">On a computer, the keys 1 to 4 and the three rows below them work too.</p>
           {{ else if eq .controls "notes" }}
-            <div class="sq-keys sq-script" role="group" aria-label="{{ $p.name }} controls">
+            <div class="sq-keys sq-script" data-keys role="group" aria-label="{{ $p.name }} controls">
               <button type="button" data-wheel="-1">Wheel down</button>
               <button type="button" data-wheel="1">Wheel up</button>
               <button type="button" data-press="write" aria-pressed="false">Write</button>
-              <button type="button" data-press="track">Track</button>
+              <button type="button" data-press="track" aria-pressed="false">Track</button>
             </div>
-            <p class="mp-note sq-script">Press Write to turn the keys into a little piano and play along. Press Track and a key from 1 to 8 to pick another sound.</p>
+            <p class="mp-note sq-script">Drag the wheel on the model, or use these buttons. Press Write to turn the keys into a little piano and play along. Press Track and a key from 1 to 8 to pick another sound.</p>
           {{ else if eq .controls "sample" }}
             <button type="button" class="mp-btn sq-script" data-record data-idle-label="Record a sound">Record a sound</button>
-            <p class="mp-note sq-script" role="status" data-record-status>Uses your microphone, up to 4 seconds. The sound stays in this browser tab.</p>
+            <p class="mp-note sq-script" role="status" data-record-status>Uses your microphone, up to 4 seconds. The sound stays in this browser.</p>
           {{ else if eq .controls "tilt" }}
             <label class="sq-slider sq-script">Tilt <input type="range" min="0" max="1" step="0.01" value="0" data-tilt></label>
+            <button type="button" class="sq-share sq-script" data-motion hidden>Use my phone's motion sensor</button>
+          {{ else if eq .controls "everything" }}
+            <button type="button" class="mp-btn mp-live" data-open-full>Full screen</button>
+            <div class="sq-keys sq-script" data-keys role="group" aria-label="{{ $p.name }} controls">
+              <button type="button" data-press="play" aria-pressed="false">Play</button>
+              <button type="button" data-press="write" aria-pressed="false">Write</button>
+              <button type="button" data-press="track" aria-pressed="false">Track</button>
+              <button type="button" data-press="shift" aria-pressed="false">Shift</button>
+              <button type="button" data-wheel="-1">Wheel down</button>
+              <button type="button" data-wheel="1">Wheel up</button>
+              <button type="button" data-wheel-push>Click wheel</button>
+            </div>
+            <div class="sq-manual">
+              {{ range $p.manual }}
+                <details>
+                  <summary>{{ .title }}</summary>
+                  <dl>{{ range .items }}<div><dt>{{ .do }}</dt><dd>{{ .get }}</dd></div>{{ end }}</dl>
+                </details>
+              {{ end }}
+            </div>
+            <div class="sq-cables sq-script">
+              <label><input type="checkbox" autocomplete="off" data-headphones> Plug in headphones</label>
+              <label><input type="checkbox" autocomplete="off" data-usb> Plug in the USB cable</label>
+              <button type="button" class="sq-share" data-midi hidden>Connect MIDI</button>
+              <button type="button" class="sq-share" data-reset>Erase my loops</button>
+            </div>
           {{ end }}
           {{ if .parts }}
             <ul class="mp-parts">
@@ -96,6 +123,10 @@
       </div>
     </section>
   {{ end }}
+
+  <dialog class="mp-full" data-full aria-label="{{ $p.name }}, full screen">
+    <form class="mp-full-bar" method="dialog"><p data-hint></p><button aria-label="Close full screen">Close</button></form>
+  </dialog>
 
   <button type="button" class="sq-stop" data-press="play">Stop the loop</button>
 

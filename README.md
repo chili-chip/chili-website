@@ -65,7 +65,8 @@ Embed a game (its web build is usually hosted on GitHub Pages of the game's repo
 | File | What it does |
 | --- | --- |
 | `assets/css/product-page.css` | Shared styles, from the [chilichip design system](https://github.com/chili-chip/chilichip-brand). Fonts are in `static/fonts/` (SIL OFL). |
-| `assets/js/product-page/stage.js` | The 3D scene: poses, opened view, colours, key lights, drag and tap. Each page describes its model in a `model.js`. |
+| `assets/js/product-page/stage.js` | The 3D scene: poses, opened view, colours and key lights. Keys can be held, several at once, the wheel turns and clicks, and switches slide. Each page describes its model in a `model.js`. |
+| `assets/js/product-page/play.js` | The full-screen view. |
 | `assets/js/product-page/scroll.js` | Tells the page which step is in view. |
 | `assets/js/product-page/font.js` | The console SDK's own font, for the small screens. |
 | `layouts/partials/product-page/` | Styles, colour choice, and the end of the page (specs, status, questions, call to action). |
@@ -117,7 +118,7 @@ Then make new pictures: `content/music-player/player.png` (shown before the 3D l
 
 ## Sequencer page
 
-`/sequencer/` shows the keyring sequencer and sampler we are designing. "Chili Loop" is a working name. The 3D model is a working toy: press its keys to build a loop. Scrolling adds sounds, and visitors can record their own.
+`/sequencer/` shows the keyring sequencer and sampler we are designing. "Chili Loop" is a working name. The 3D model is a 1:1 working copy of the toy: it runs the real firmware, so every key, combination, menu, light and sound works. Loops and recordings stay in the visitor's browser. Scrolling adds sounds, and visitors can record their own.
 
 ![The sequencer page](content/sequencer/featured.png)
 
@@ -127,28 +128,31 @@ Then make new pictures: `content/music-player/player.png` (shown before the 3D l
 | `layouts/sequencer/single.html` | The page. |
 | `assets/css/sequencer.css` | The pattern grid and the controls. |
 | `assets/js/sequencer/firmware/` | The toy's real firmware as WebAssembly, from the `chili-loop` project (`firmware/web/`). Copied as is: change it there, not here. |
-| `assets/js/sequencer/toy.js` | What the page adds around the firmware: taps, tracks, tempo and the text form of a loop. `toy.test.mjs` runs against the real firmware. |
+| `assets/js/sequencer/controls.js` | Which keys are down. Lets a mouse, with its one finger, keep WRITE, TRACK and SHIFT down. |
+| `assets/js/sequencer/toy.js` | What the page adds around the firmware: starter loops, the pattern grid and shared links. `toy.test.mjs` runs against the real firmware. |
 | `assets/js/sequencer/loops.js` | The loops you can start from. |
 | `assets/js/sequencer/samples.js` | The built-in samples, made in code. No sound files. |
-| `assets/js/sequencer/microphone.js` | Streams the microphone to the toy. Nothing is uploaded. |
+| `assets/js/sequencer/midi.js`, `motion.js` | MIDI devices and the phone's motion sensor, when the visitor connects them. |
 | `assets/js/sequencer/model.js` | Poses, opened view and colours of the 3D model. |
 | `static/models/sequencer.glb` | The model. |
 
 ```mermaid
 flowchart LR
-  keys[Keys on the model,<br>pattern grid, keyboard] --> toy[toy.js]
-  link[Shared link] <--> toy
-  mic((Microphone)) --> microphone[microphone.js] --> firmware
-  toy --> firmware[firmware/<br>WebAssembly]
+  keys[Keys on the model,<br>buttons, keyboard] --> controls[controls.js] --> firmware[firmware/<br>WebAssembly]
+  grid[Pattern grid,<br>shared link] <--> toy[toy.js] <--> firmware
+  mic((Microphone)) --> firmware
+  firmware <--> memory[(IndexedDB)]
   firmware -->|screen and key lights| stage[stage.js]
   firmware --> speaker((Sound))
 ```
 
 The firmware decides what each key does. The page differs in one thing: a tap on SHIFT holds it until the next key.
 
-**A new firmware build:** copy `chili-loop.js`, `chili-loop.wasm`, `loop.js` and `player.js` into `assets/js/sequencer/firmware/` and run `npm test`.
+**A new firmware build:** copy `chili-loop.js`, `chili-loop.wasm`, `loop.js`, `player.js` and `memory.js` into `assets/js/sequencer/firmware/` and run `npm test`.
 
-**Shared links** look like `/sequencer/#loop=108.0---0---…`: the tempo, then 16 characters per track. A character is a note (0 to 36 as `0-9a-zA`) or `-` for an empty step. Recordings are not in the link.
+**Shared links** look like `/sequencer/#loop=…`: a compressed [`.loop` file](https://github.com/chili-chip/chili-loop/blob/main/docs/firmware/loop-file.md) with all 16 patterns, sounds and settings. Recordings are not in the link. A shared loop is not saved, so it never replaces the visitor's own.
+
+**What is made up:** the battery level (80%), and the sound of the small speaker, which is not imitated.
 
 **The model** follows the same rules as the [music player's](#change-the-model). Its nodes are listed in `model.js`. The materials that change colour are `shell`, `panel`, `key`, `fn`, `label` and `mark`.
 

@@ -105,9 +105,16 @@ export class Player {
     this.microphone = { context, stream };
   }
 
+  /** Lets go of the microphone, until useMicrophone() is called again. */
+  async closeMicrophone() {
+    const { microphone } = this;
+    this.microphone = null;
+    microphone?.stream.getTracks().forEach((t) => t.stop());
+    await microphone?.context.close();
+  }
+
   async stop() {
-    this.microphone?.stream.getTracks().forEach((t) => t.stop());
-    await this.microphone?.context.close();
+    await this.closeMicrophone();
     await this.context.close();
   }
 }

@@ -1,13 +1,10 @@
-// The loops you can start from, in the text form of parseLoop (toy.js). One line per track:
+// The loops you can start from. One line per track:
 // kick, snare, hat, clap, bass, lead, sample A (slot numbers), sample B (notes).
 // Notes are semitones: 0 to 9, then a to z.
 import { parseLoop } from './toy.js';
 
-const loop = (tempo, ...tracks) => parseLoop(`${tempo}.${tracks.join('')}`);
-
 export const LOOPS = {
-  bus: loop(
-    108,
+  bus: parseLoop(108, [
     '0---0---0--00---',
     '----0-------0---',
     '--0---0---0---00',
@@ -16,9 +13,8 @@ export const LOOPS = {
     'h-m---j-h---cf--',
     '0---------0-----',
     '----c--h----j-h-',
-  ),
-  arcade: loop(
-    132,
+  ]),
+  arcade: parseLoop(132, [
     '0---0---0---0---',
     '----0-------0--0',
     '0-0-0-0-0-0-0-0-',
@@ -27,9 +23,8 @@ export const LOOPS = {
     'o-m-h---m-h-c---',
     '--------------1-',
     '----h-------o---',
-  ),
-  soup: loop(
-    76,
+  ]),
+  soup: parseLoop(76, [
     '0------0--0-----',
     '----0-------0---',
     '0-00--0-0-00--0-',
@@ -38,5 +33,5 @@ export const LOOPS = {
     '--h-----j---c---',
     '------2---------',
     'c-------7--5----',
-  ),
+  ]),
 };

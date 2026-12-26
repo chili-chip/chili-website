@@ -34,7 +34,10 @@ async function playerDemo() {
     const { track, playing, position, volume } = player;
     synth.unlock();
     player.press(key);
-    stage.push(key);
+    if (key === 'up' || key === 'down') {
+      stage.turnWheel(key === 'up' ? 1 : -1);
+    }
+    stage.slide('hold', player.locked);
     if (player.volume !== volume) {
       volumeUntil = performance.now() / 1000 + 1.2;
     }
@@ -68,7 +71,20 @@ async function playerDemo() {
       modelUrl: view.dataset.model,
       labels: Object.fromEntries(all('[data-label]').map((label) => [label.dataset.label, label])),
       reducedMotion,
-      onPress: press,
+      onKey: (key, down) => {
+        stage.hold(key, down);
+        if (down) {
+          press(key);
+        }
+      },
+      onWheel: (clicks) => press(clicks > 0 ? 'up' : 'down'),
+      onWheelPush: (down) => {
+        stage.pushWheel(down);
+        if (down) {
+          press('select');
+        }
+      },
+      onSlide: press,
     });
   } catch (error) {
     console.warn('The 3D player is not available:', error);
@@ -77,7 +93,12 @@ async function playerDemo() {
   page.classList.add('is-live');
 
   for (const button of all('[data-press]')) {
-    button.addEventListener('click', () => press(button.dataset.press));
+    button.addEventListener('click', () => {
+      const key = button.dataset.press;
+      press(key);
+      stage.hold(key, true);
+      stage.hold(key, false);
+    });
   }
   for (const input of all('[name="colour"]')) {
     const choose = () => {

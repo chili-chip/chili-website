@@ -7,6 +7,8 @@ const poses = {
   notes: { x: 0.06, y: -0.62, z: 0, fit: [56, 74], hide: ['ring'] },
   sample: { x: 0, y: 0.16, z: 0, fit: [52, 72], hide: ['ring'] },
   tilt: { x: 0.05, y: 0, z: 0, fit: [58, 78], hide: ['ring'] },
+  play: { x: 0.04, y: -0.38, z: 0, fit: [54, 72], hide: ['ring'] },
+  full: { x: 0.04, y: -0.3, z: 0, fit: [50, 69], hide: ['ring'] },
   keys: { x: 0.16, y: 0.85, z: -0.12, fit: [66, 92], lift: -8 },
   inside: { x: 0.22, y: -0.98, z: 0, fit: [128, 104], open: 1, hide: ['ring'] },
   colour: { x: 0.1, y: 0.5, z: -0.06, fit: [60, 92], lift: -8 },

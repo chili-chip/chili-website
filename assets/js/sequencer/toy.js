@@ -1,76 +1,58 @@
-// The toy on the page: the real firmware (firmware/, WebAssembly) plus what the page needs around it.
-// Everything goes through the keys and the wheel where that is possible, so the page behaves like the device.
+// What the page adds around the real firmware (firmware/, WebAssembly): the starter loops, the pattern grid,
+// the record button and shared links. The keys and the wheel go straight to the firmware.
 import { KEY, TRACKS } from './firmware/loop.js';
 
 export const STEPS = 16;
-export const TEMPO = { min: 60, max: 200 };
-const NOTES = '0123456789abcdefghijklmnopqrstuvwxyzA'; // 0 to 36 in a shared link
-const LINK = new RegExp(`^(\\d{2,3})\\.([0-9a-zA-]{${TRACKS.length * STEPS}})$`);
+const NOTES = '0123456789abcdefghijklmnopqrstuvwxyzA'; // 0 to 36 in loops.js
 
-/**
- * Reads a loop from its text form: tempo, then 16 characters per track, a note or "-".
- * Returns { tempo, pattern }, or null when the text is not a loop.
- */
-export function parseLoop(text) {
-  const [, tempo, steps] = LINK.exec(text) ?? [];
-  if (!steps) {
-    return null;
-  }
-  return {
-    tempo: Math.min(TEMPO.max, Math.max(TEMPO.min, Number(tempo))),
-    pattern: TRACKS.map((_, track) =>
-      [...steps.slice(track * STEPS, (track + 1) * STEPS)].map((char) => (char === '-' ? null : NOTES.indexOf(char))),
-    ),
-  };
+/** Reads a starter loop: 16 characters per track, a note or "-". Returns { tempo, pattern }. */
+export const parseLoop = (tempo, tracks) => ({
+  tempo,
+  pattern: tracks.map((steps) => [...steps].map((char) => (char === '-' ? null : NOTES.indexOf(char)))),
+});
+
+const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+
+/** The whole project (16 patterns, sounds and settings, not the samples) as text for a link. */
+export async function shareText(loop) {
+  const bytes = await pipe(loop.save(), new CompressionStream('deflate-raw'));
+  return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 }
 
-export const loopText = ({ tempo, pattern }) =>
-  `${tempo}.${pattern.flat().map((note) => (note === null ? '-' : NOTES[note])).join('')}`;
+/** The .loop file in a shared text, or null. The firmware checks what is in it. */
+export async function readShared(text) {
+  if (!text || text.length > 8000) {
+    return null;
+  }
+  try {
+    const bytes = Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (char) => char.charCodeAt(0));
+    return await pipe(bytes, new DecompressionStream('deflate-raw'));
+  } catch {
+    return null;
+  }
+}
 
 export class Toy {
   #loop;
-  #shift = false;
 
   constructor(loop) {
     this.#loop = loop;
   }
 
-  get playing() {
-    return this.#loop.playing;
-  }
-
-  get track() {
-    return this.#loop.track;
-  }
-
-  get step() {
-    return this.playing ? this.#loop.step : -1;
-  }
-
-  get pattern() {
-    return this.#loop.getPattern();
-  }
-
-  get shift() {
-    return this.#shift;
-  }
-
-  /** WRITE was tapped: the keys play notes instead of setting steps. */
-  get live() {
-    return this.#loop.lights()[KEY.WRITE].some(Boolean);
-  }
-
-  get tempo() {
-    return this.#loop.tempo;
-  }
-
-  set tempo(value) {
-    this.#loop.tempo = value;
-  }
-
+  /** Replace the pattern that plays now. */
   load({ tempo, pattern }) {
-    this.tempo = tempo;
+    this.#loop.tempo = tempo;
+    this.#loop.setPattern(pattern.map((steps) => steps.map(() => null))); // or old accents and repeats stay
     this.#loop.setPattern(pattern);
+  }
+
+  /** Fill a track, but only while the visitor has left it empty. */
+  addTrack(track, steps) {
+    const pattern = this.#loop.getPattern();
+    if (pattern[track].every((note) => note === null)) {
+      pattern[track] = steps;
+      this.#loop.setPattern(pattern);
+    }
   }
 
   /** The wheel sets the volume while it is held in. */
@@ -80,36 +62,9 @@ export class Toy {
     this.#loop.wheelPush(false);
   }
 
-  /** Fill a track, but only while the visitor has left it empty. */
-  addTrack(track, steps) {
-    const { pattern } = this;
-    if (pattern[track].every((note) => note === null)) {
-      pattern[track] = steps;
-      this.#loop.setPattern(pattern);
-    }
-  }
-
-  holdShift(down) {
-    if (down !== this.#shift) {
-      this.#shift = down;
-      this.#loop.key(KEY.SHIFT, down);
-    }
-  }
-
-  /** Tap a key by its number, 0 to 19. One finger can't hold SHIFT, so a tap holds it until the next key. */
-  tap(key) {
-    if (key === KEY.SHIFT) {
-      this.holdShift(!this.#shift);
-      return;
-    }
-    this.#loop.press(key);
-    this.holdShift(false);
-  }
-
   /** Put a track on the keys without a sound, ready to set its steps. */
   select(track) {
-    this.holdShift(false);
-    if (this.live) {
+    if (this.#loop.live) {
       this.#loop.press(KEY.WRITE);
     }
     this.#loop.track = track;
@@ -118,23 +73,5 @@ export class Toy {
   toggle(track, step) {
     this.select(track);
     this.#loop.press(step);
-  }
-
-  /** `amount` from 0 to 1. The device listens to its motion sensor while SHIFT is held. */
-  tilt(amount) {
-    this.holdShift(amount > 0);
-    this.#loop.tilt(amount);
-  }
-
-  /** Record like on the device: hold WRITE and a step key on a sample track, let go to stop. */
-  record(slot, down) {
-    if (down) {
-      this.select(TRACKS.indexOf('Sample A'));
-      this.#loop.key(KEY.WRITE, true);
-      this.#loop.key(slot, true);
-    } else {
-      this.#loop.key(slot, false);
-      this.#loop.key(KEY.WRITE, false);
-    }
   }
 }

@@ -18,6 +18,22 @@
 .sq-keys button:active, .sq-loops button:active, .sq-share:active { background: var(--mp-line); }
 .sq-keys [aria-pressed='true'] { background: var(--mp-text); color: var(--mp-bg); }
 
+/* What is held down, or what the browser asks for */
+.sq-hint { position: absolute; z-index: 1; left: 50%; bottom: 2.75rem; translate: -50% 0; width: max-content; max-width: calc(100% - 2rem); padding: 0.5rem 0.8rem; background: #07080c; color: #f4f1ea; font: 500 0.85rem/1.4 'IBM Plex Mono', ui-monospace, monospace; pointer-events: none; }
+.sq-hint:empty { display: none; }
+[data-keys] button { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+
+.sq-manual { width: 100%; max-width: 36rem; border-top: 1px solid var(--mp-line); }
+.sq-manual details { border-bottom: 1px solid var(--mp-line); }
+.sq-manual summary { padding-block: 0.8rem; font-weight: 600; cursor: pointer; }
+.sq-manual dl { margin: 0 0 1rem; }
+.sq-manual dl div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 1rem; padding-block: 0.4rem; font-size: 0.95rem; line-height: 1.5; }
+.sq-manual dt { font-weight: 600; }
+.sq-manual dd { margin: 0; color: var(--mp-muted); }
+.sq-cables { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; }
+.sq-cables label { display: flex; align-items: center; gap: 0.6rem; min-height: 3rem; cursor: pointer; }
+.sq-cables input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--mp-chili); }
+
 .sq-slider { display: flex; align-items: center; gap: 0.9rem; font: 500 0.95rem/1.2 'IBM Plex Mono', ui-monospace, monospace; }
 .sq-slider input { width: min(22rem, 60vw); height: 2.75rem; margin: 0; accent-color: var(--mp-chili); }
 .sq-slider output { min-width: 3ch; }
