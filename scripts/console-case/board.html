@@ -1,0 +1,132 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// Turns the KiCad export of the board into the board the case is built round (see board.mjs).
+// Scene units and axes as in scene.js: mm, x right, y up, front of the board at z = 0.
+import * as THREE from 'three';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const W = 50, H = 83.9, PX = 12; // board size in mm, texture pixels per mm
+const REF = /^[A-Z]+\d+$/;
+const LEFT_OUT = ['BT1']; // the KiCad battery is the 8 mm LP802540; the case draws the 5 mm 502540
+
+window.buildBoard = async () => {
+  const { scene } = await new GLTFLoader().loadAsync('/kicad.glb');
+  // KiCad: metres, y up out of the board, z down the board. Board origin at (100, 100) mm.
+  const board = scene.children[0];
+  board.removeFromParent();
+  const placed = new THREE.Group();
+  placed.scale.setScalar(1000);
+  placed.rotation.x = Math.PI / 2;
+  placed.position.set(-125, 141.95, -1.6);
+  placed.add(board);
+  const parts = [], layers = [];
+  for (const node of [...board.children]) (REF.test(node.name) ? parts : layers).push(node);
+
+  // The copper, mask and silk of each side are baked into one texture, so the board is a few hundred triangles
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W * PX, H * PX, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const bakeScene = new THREE.Scene();
+  bakeScene.add(placed);
+  for (const node of parts) node.visible = false;
+  placed.traverse((mesh) => {
+    if (mesh.isMesh) {
+      const { color, opacity, transparent } = mesh.material;
+      const colour = color.clone().convertSRGBToLinear(); // KiCad writes sRGB colours
+      mesh.material = new THREE.MeshBasicMaterial({ color: colour, opacity, transparent, side: THREE.DoubleSide });
+    }
+  });
+  const atlas = document.createElement('canvas');
+  atlas.width = 2 * W * PX; atlas.height = H * PX;
+  const g = atlas.getContext('2d');
+  for (const [side, z] of [[0, 0], [1, -1.6]]) {
+    // The front from +z, and the back from -z (so mirrored left to right), each only 0.5 mm deep
+    const camera = new THREE.OrthographicCamera(-W / 2, W / 2, H / 2, -H / 2, 9.5, 10.5);
+    camera.position.set(0, 0, z + (side ? -10 : 10));
+    camera.lookAt(0, 0, z);
+    renderer.render(bakeScene, camera);
+    g.drawImage(renderer.domElement, side * W * PX, 0);
+  }
+
+  // The board itself: KiCad's board body, with the texture on its two faces and plain sides
+  placed.updateMatrixWorld(true);
+  const body = layers.find((node) => {
+    const size = new THREE.Box3().setFromObject(node).getSize(new THREE.Vector3());
+    return size.x > 49.9 && size.z > 1.4; // the copper spans the board's thickness too, but not its width
+  });
+  const faces = [], sides = [];
+  body.traverse((mesh) => {
+    if (!mesh.isMesh) return;
+    const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld).toNonIndexed();
+    geometry.computeVertexNormals();
+    const { position, normal } = geometry.attributes;
+    for (let i = 0; i < position.count; i += 3) {
+      const flat = Math.abs(normal.getZ(i)) > 0.9;
+      for (let j = i; j < i + 3; j++) (flat ? faces : sides).push(position.getX(j), position.getY(j), position.getZ(j));
+    }
+  });
+  const faceGeometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(faces, 3));
+  const uv = [];
+  for (let i = 0; i < faces.length; i += 3) {
+    const [x, y, z] = faces.slice(i, i + 3);
+    uv.push(z > -0.8 ? (x + W / 2) / W / 2 : 0.5 + (W / 2 - x) / W / 2, (H / 2 - y) / H);
+  }
+  faceGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  faceGeometry.computeVertexNormals();
+  const sideGeometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(sides, 3));
+  sideGeometry.computeVertexNormals();
+  const map = new THREE.CanvasTexture(atlas);
+  map.flipY = false;
+  map.colorSpace = THREE.SRGBColorSpace;
+  const pcb = new THREE.Group();
+  pcb.name = 'pcb';
+  pcb.add(
+    new THREE.Mesh(faceGeometry, new THREE.MeshStandardMaterial({ name: 'pcb', map, roughness: 0.55 })),
+    new THREE.Mesh(sideGeometry, new THREE.MeshStandardMaterial({ name: 'pcb_edge', color: 0x1d2a20, roughness: 0.8 })),
+  );
+
+  // One node per part, in scene units, with plain plastic and metal materials
+  const out = new THREE.Group();
+  out.add(pcb);
+  const materials = new Map();
+  for (const node of parts) {
+    if (LEFT_OUT.includes(node.name)) continue;
+    node.visible = true;
+    out.attach(node);
+    // One mesh per material, in the part's own space. KiCad nests the STEP shapes many levels deep.
+    node.updateMatrixWorld(true);
+    const inverse = node.matrixWorld.clone().invert();
+    const byMaterial = new Map();
+    node.traverse((mesh) => {
+      if (!mesh.isMesh) return;
+      const colour = mesh.material.color.clone().convertSRGBToLinear(); // KiCad writes sRGB colours
+      const hsl = colour.getHSL({});
+      const metal = hsl.l > 0.25 && (hsl.s < 0.15 || (hsl.h > 0.08 && hsl.h < 0.17)); // silver, tin or gold
+      const key = `${colour.getHexString()} ${metal}`;
+      if (!materials.has(key)) {
+        materials.set(key, new THREE.MeshStandardMaterial({ color: colour, metalness: metal ? 0.85 : 0, roughness: metal ? 0.35 : 0.6 }));
+      }
+      const { position, normal } = mesh.geometry.attributes;
+      const geometry = new THREE.BufferGeometry().setAttribute('position', position.clone()).setAttribute('normal', normal.clone());
+      geometry.setIndex(mesh.geometry.index?.clone() ?? [...Array(position.count).keys()]);
+      geometry.applyMatrix4(inverse.clone().multiply(mesh.matrixWorld));
+      if (!byMaterial.has(key)) byMaterial.set(key, []);
+      byMaterial.get(key).push(geometry);
+    });
+    node.clear();
+    for (const [key, geometries] of byMaterial) {
+      node.add(new THREE.Mesh(mergeGeometries(geometries), materials.get(key)));
+    }
+  }
+  const glb = await new GLTFExporter().parseAsync(out, { binary: true });
+  return {
+    glb: btoa(Array.from(new Uint8Array(glb), (c) => String.fromCharCode(c)).join('')),
+    atlas: atlas.toDataURL('image/jpeg', 0.82).split(',')[1],
+  };
+};
+window.ready = true;
+</script></body></html>

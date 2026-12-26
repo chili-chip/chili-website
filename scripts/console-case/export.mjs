@@ -3,8 +3,9 @@
 //   npm run case:build
 //
 // Writes static/models/console-case.glb, in metres, with the nodes assets/js/console/model.js uses:
-// shell_front, screen, key_up, key_down, key_left, key_right, key_a, key_b, key_x, key_y, key_start,
-// key_select, board and shell_back. Needs Playwright's Chromium, or CHROMIUM_PATH.
+// shell_front, screen, display, key_up, key_down, key_left, key_right, key_a, key_b, key_x, key_y, key_start,
+// key_select, pads, board (pcb and one node per part, U1, C3, ...), battery, speaker, shell_back and screws.
+// The board comes from scripts/console-case/board.glb (board.mjs). Needs Playwright's Chromium, or CHROMIUM_PATH.
 import { readFile, writeFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
@@ -16,12 +17,13 @@ import { chromium } from 'playwright';
 const ROOT = new URL('../../', import.meta.url);
 const OUT = new URL('static/models/console-case.glb', ROOT);
 const ORIGIN = 'http://case.local';
-const TYPES = { '.js': 'text/javascript', '.html': 'text/html' };
+const TYPES = { '.js': 'text/javascript', '.html': 'text/html', '.glb': 'model/gltf-binary' };
 
 function fileFor(path) {
   if (path === '/') return new URL('scripts/console-case/export.html', ROOT);
   if (path.startsWith('/three/')) return new URL(`node_modules/three/${path.slice(7)}`, ROOT);
   if (path === '/scene.js') return new URL('scripts/console-case/scene.js', ROOT);
+  if (path === '/board.glb') return new URL('scripts/console-case/board.glb', ROOT);
   return null;
 }
 

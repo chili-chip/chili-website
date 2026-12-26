@@ -124,8 +124,8 @@ The model has no normals; the page uses flat shading. The hero budget is 600 KB 
 | `assets/css/console.css` | The buttons on the page and the keyboard table. |
 | `assets/js/console/web-console.js` | Runs the OS and the games, each as its own WebAssembly module, and draws the screen. |
 | `assets/js/console/power.js`, `screen.js` | Sleep and wake timing, and scaling to the 2.0" screen. Tested by `console.test.mjs`. |
-| `assets/js/console/model.js` | Poses and opened view of the 3D model. |
-| `static/models/console-case.glb` | The model, from `npm run case:build` (`scripts/console-case/`, a copy of the case design). |
+| `assets/js/console/model.js` | Poses of the 3D model, and how far each part moves in the opened view. |
+| `static/models/console-case.glb` | The model, from `npm run case:build` (`scripts/console-case/`, a copy of the case design round the real board). Checked by `case.test.mjs`. |
 | `static/console/web/` | The OS, the games and `games.json`, from `scripts/console-web/build.sh`. |
 
 ```mermaid
@@ -134,9 +134,37 @@ flowchart LR
   games[game repos] --> build
   build --> web[static/console/web/]
   web --> page[assets/js/console/web-console.js]
+  kicad[chilichip-console-hardware] --> export[kicad-export.sh] --> board[board.mjs] --> boardglb[scripts/console-case/board.glb]
+  boardglb --> glb
   case[scripts/console-case/scene.js] --> glb[static/models/console-case.glb]
   glb --> page
 ```
+
+### The 3D model
+
+The model is the case design with the real board inside. Every electrical part on the board is its own object, named by its reference in the board design (U1, C3, J2 and so on). The opened view ("Look inside") pulls the parts apart:
+
+![The opened view](scripts/console-case/exploded.png)
+
+| Part | Moves (mm) | Where it comes from |
+| --- | --- | --- |
+| `shell_front`, `shell_back`, `screws`, keys | 58, -50, -64, 46 | `scene.js`, the case design |
+| `screen`, `display` | 34 | the 2.0" panel on its frame, with the flex cable to J3 (`export.html`) |
+| `pads` | 22 | the rubber button pads (`export.html`) |
+| `board` | 0 | `pcb` and one node per part, from the KiCad design (`board.glb`) |
+| U1, C3, ... | 7 to 17, or -7 to -17 | each part leaves its own side of the board, the middle ones furthest. The distance is in the GLB (`extras.open`). |
+| `battery`, `speaker` | -27, -40 | the 502540 cell and a 15 x 9 mm speaker, with their leads to J2 and J4 (`export.html`) |
+
+The board comes from [chilichip-console-hardware](https://github.com/chili-chip/chilichip-console-hardware) (now: PR 19, commit `34a8162`). When the board changes, rebuild it. You need Docker and Playwright's Chromium:
+
+```sh
+scripts/console-case/kicad-export.sh ../chilichip-console-hardware /tmp/board.glb   # KiCad's 3D export, in Docker
+npm run board:build -- /tmp/board.glb   # scripts/console-case/board.glb: parts simplified, copper and silk baked into a texture
+npm run case:build                      # static/models/console-case.glb
+npm test                                # case.test.mjs checks the parts, the labels and the 600 KB budget
+```
+
+Four parts have no 3D model in KiCad's library: the RP2350 (QFN-60), the MAX98357A (TQFN-16), the USB-C socket and the two small push buttons. `kicad-export.sh` uses a model of the same size and shape for each. The KiCad battery model is the old 8 mm cell, so the 5 mm cell is drawn in `export.html` instead.
 
 To update the games or the OS, activate the Emscripten SDK, install the 32blit tools (`pip install 32blit`) and run `scripts/console-web/build.sh`. Add a game by adding its repository to the list at the top of the script and its name to `steps` in `content/console/index.md`. How the OS and the page talk is in the SDK docs: [The console in a web page](https://sdk.chilichip.eu/guides/web-console/).
 

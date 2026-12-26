@@ -65,7 +65,7 @@ function crossShape(cx, cy, span, arm, r = 0.8, asHole = false) {
   return p;
 }
 
-function extrude(shape, depth, bevel = 0, segs = 4, bevelT = bevel) {
+export function extrude(shape, depth, bevel = 0, segs = 4, bevelT = bevel) {
   const g = new THREE.ExtrudeGeometry(shape, {
     depth: Math.max(depth, 0.01), bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevelT,
     bevelSegments: Math.min(segs, 3), curveSegments: 12, // fewer than the renders (48, 4-5) for a light web model
@@ -81,7 +81,7 @@ export function plastic(color, rough = 0.55, opts = {}) {
   if (!matCache[k]) matCache[k] = new THREE.MeshPhysicalMaterial({ color, roughness: rough, metalness: 0, clearcoat: opts.clearcoat ?? 0.15, clearcoatRoughness: 0.6, ...opts });
   return matCache[k];
 }
-const metal = (color, rough = 0.35) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 1 });
+export const metal = (color, rough = 0.35) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 1 });
 
 // ---------- screen texture (a small pixel-art game) ----------
 let screenTex = null;
@@ -233,7 +233,10 @@ function screwHead(x, y, z, flip = false, nylon = false) {
   const slot = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.35, 0.5), new THREE.MeshStandardMaterial({ color: 0x222222 }));
   slot.position.set(x, y, z + (flip ? -0.2 : 0.2));
   const s2 = slot.clone(); s2.rotation.z = Math.PI / 2;
-  const g = new THREE.Group(); g.add(m, slot, s2); return g;
+  // M2 shaft into the boss
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 6, 16), metal(0x9a9a9e, 0.4));
+  shaft.rotation.x = Math.PI / 2; shaft.position.set(x, y, z + (flip ? 3.3 : -3.3));
+  const g = new THREE.Group(); g.add(m, slot, s2, shaft); return g;
 }
 
 // ---------- the bare board (for the sandwich option and exploded views) ----------
@@ -444,15 +447,16 @@ function slab(o = {}) {
   grp.userData.key = ko.K;
   // back details: speaker grille, screws, label
   const bz = BACK - 0.02;
-  parts.back.add(grille(6, -30, bz, 5, 4, 2.6, 0.7));
+  parts.back.add(grille(0, CY - H / 2 + 5, bz, 5, 4, 2.6, 0.7)); // over the speaker in the chin, below the board
   // 2026-12-11 (Kacper): 3 screws: top-left, bottom-left, bottom-right (the keyring boss). No screw in the cut top-right
   // corner, which is also the antenna corner: a reusable plastic latch holds it (inside, not modelled), no metal near the RM2.
   const yb = CY - H / 2;
   const screws = [[-W / 2 + 4.5, 44 - 4.5], [-W / 2 + 4.5, yb + 4.5], [W / 2 - KEY_SCREW, yb + KEY_SCREW]];
-  for (const [x, y, kind] of screws) parts.back.add(screwHead(x, y, BACK - 0.25, true, kind === 'nylon'));
+  parts.screws = new THREE.Group();
+  for (const [x, y, kind] of screws) parts.screws.add(screwHead(x, y, BACK - 0.25, true, kind === 'nylon'));
   const bl = decal(labelTexture('chilichip', '#ff3030', 'console'), 22, 5.5); bl.rotation.y = Math.PI; bl.position.set(0, 8, bz - 0.02); parts.back.add(bl);
   parts.back.add(usbPort(USB_X, 44, -4.0));
-  grp.add(parts.back, parts.front);
+  grp.add(parts.back, parts.front, parts.screws);
   Object.assign(grp.userData, { parts, dims: [W, H, FRONT - BACK] });
   return grp;
 }

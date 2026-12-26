@@ -33,7 +33,7 @@ steps:
     text: "Hold Start for two seconds and the console goes to sleep. Hold it for one second to wake it up. Try it here."
   - pose: "inside"
     title: "Look inside."
-    text: "One main board with small modules on it, a thin battery and two shell halves. We publish the boards and the software, like everything else we make."
+    text: "One board with every chip on it, a 2.0″ screen, soft button pads, a thin battery, a speaker and two shell halves. Each of the 85 parts on the board comes from its design files. We publish the boards and the software, like everything else we make."
     parts: true
   - pose: "back"
     title: "Made to hang with your keys."
@@ -52,10 +52,12 @@ keyboard:
 parts:
   - part: "screen"
     label: "2.0″ screen"
-  - part: "board"
-    label: "Main board and modules"
-  - part: "shell_back"
-    label: "Back shell"
+  - part: "U1"
+    label: "RP2350 chip"
+  - part: "battery"
+    label: "Battery"
+  - part: "speaker"
+    label: "Speaker"
 
 fullHint: "Arrows or WASD, Z X C V, Enter and Shift work too."
 
