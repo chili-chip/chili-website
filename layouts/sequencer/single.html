@@ -23,6 +23,7 @@
       <div class="mp-labels" aria-hidden="true">
         {{ range $p.parts }}<span data-label="{{ .part }}">{{ .label }}</span>{{ end }}
       </div>
+      {{ partial "product-page/full-button.html" . }}
     </div>
 
     <div class="mp-steps">

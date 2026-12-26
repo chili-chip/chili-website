@@ -21,6 +21,7 @@
 /* What is held down, or what the browser asks for */
 .sq-hint { position: absolute; z-index: 1; left: 50%; bottom: 2.75rem; translate: -50% 0; width: max-content; max-width: calc(100% - 2rem); padding: 0.5rem 0.8rem; background: #07080c; color: #f4f1ea; font: 500 0.85rem/1.4 'IBM Plex Mono', ui-monospace, monospace; pointer-events: none; }
 .sq-hint:empty { display: none; }
+@media (min-width: 861px) { .sq-hint { max-width: calc(100% - 10rem); } } /* beside the full-screen button */
 [data-keys] button { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 
 .sq-manual { width: 100%; max-width: 36rem; border-top: 1px solid var(--mp-line); }

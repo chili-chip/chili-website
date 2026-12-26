@@ -107,7 +107,7 @@ The model has no normals; the page uses flat shading. The hero budget is 600 KB 
 | --- | --- |
 | `assets/css/product-page.css` | Shared styles, from the [chilichip design system](https://github.com/chili-chip/chilichip-brand). Fonts are in `static/fonts/` (SIL OFL). |
 | `assets/js/product-page/stage.js` | The 3D scene: poses, opened view, colours and key lights. Keys can be held, several at once, the wheel turns and clicks, and switches slide. Each page describes its model in a `model.js`. |
-| `assets/js/product-page/play.js` | The full-screen view. |
+| `assets/js/product-page/play.js` | The full-screen view. The button in the corner of the model is in `layouts/partials/product-page/full-button.html`. |
 | `assets/js/product-page/scroll.js` | Tells the page which step is in view. |
 | `layouts/partials/product-page/` | Styles, colour choice, and the end of the page (specs, status, questions, call to action). |
 
