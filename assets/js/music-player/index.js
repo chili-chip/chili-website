@@ -1,109 +1,120 @@
-// The music player page: a working player in 3D, the parts that follow the scroll, and the card calculator.
+// The music player page: a virtual player in 3D that runs the real firmware, and the card calculator.
+import { fullView } from '../product-page/play.js';
 import { followScroll } from '../product-page/scroll.js';
 import { createStage } from '../product-page/stage.js';
+import { createDemo } from './demo.js';
+import { SCREEN_SIZE } from './firmware/jam.js';
+import { Speaker } from './firmware/speaker.js';
 import { player3d } from './model.js';
-import { VOLUME_STEPS, Player } from './player.js';
-import { SCREEN_SIZE, drawScreen } from './screen.js';
-import { Synth } from './synth.js';
+
+const WHEEL_REPEAT_MS = 130;
 
 const page = document.querySelector('[data-music-player]');
+const find = (selector) => page.querySelector(selector);
 const all = (selector) => [...page.querySelectorAll(selector)];
-const TICK_MS = 100;
 
 cardCalculator();
-void playerDemo();
+void virtualPlayer().catch((error) => console.warn('The virtual player is not available:', error)); // the picture stays
 
-async function playerDemo() {
-  const view = page.querySelector('[data-stage]');
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const player = new Player();
-  const synth = new Synth();
-  const screenCanvas = document.createElement('canvas');
-  screenCanvas.width = screenCanvas.height = SCREEN_SIZE;
-  const ctx = screenCanvas.getContext('2d');
-  let volumeUntil = 0;
+async function virtualPlayer() {
+  const view = find('[data-stage]');
+  const screen = Object.assign(document.createElement('canvas'), { width: SCREEN_SIZE, height: SCREEN_SIZE });
   let stage;
-
-  const draw = () => {
-    const time = performance.now() / 1000;
-    drawScreen(ctx, player, { time, showVolume: time < volumeUntil });
-    stage?.screenChanged();
-  };
-
-  const press = (key) => {
-    const { track, playing, position, volume } = player;
-    synth.unlock();
-    player.press(key);
-    if (key === 'up' || key === 'down') {
-      stage.turnWheel(key === 'up' ? 1 : -1);
-    }
-    stage.slide('hold', player.locked);
-    if (player.volume !== volume) {
-      volumeUntil = performance.now() / 1000 + 1.2;
-    }
-    synth.setVolume(player.volume / VOLUME_STEPS);
-    if (!player.playing) {
-      synth.stop();
-    } else if (!playing || player.track !== track || player.position !== position) {
-      synth.start(player.tune, player.position);
-    }
-    update();
-  };
-
-  const status = page.querySelector('[data-status]');
-  const update = () => {
-    draw();
-    for (const button of all('[data-play-label]')) {
-      button.textContent = player.playing ? 'Pause' : button.dataset.playLabel;
-    }
-    const text = player.playing ? `Playing ${player.tune.title}` : 'Paused';
-    if (status.textContent !== text) {
-      status.textContent = text;
-    }
-  };
-
-  draw();
-  try {
-    stage = await createStage({
-      product: player3d,
-      canvas: view.querySelector('canvas'),
-      screenCanvas,
-      modelUrl: view.dataset.model,
-      labels: Object.fromEntries(all('[data-label]').map((label) => [label.dataset.label, label])),
-      reducedMotion,
-      onKey: (key, down) => {
-        stage.hold(key, down);
-        if (down) {
-          press(key);
-        }
-      },
-      onWheel: (clicks) => press(clicks > 0 ? 'up' : 'down'),
-      onWheelPush: (down) => {
-        stage.pushWheel(down);
-        if (down) {
-          press('select');
-        }
-      },
-      onSlide: press,
-    });
-  } catch (error) {
-    console.warn('The 3D player is not available:', error);
-    return; // the picture stays
-  }
+  const demoReady = createDemo({
+    load,
+    module: { locateFile: () => page.dataset.firmware },
+    onKey: (name, down) => (name === 'select' ? stage.pushWheel(down) : stage.hold(name, down)),
+    onWheel: (steps) => stage.turnWheel(-steps),
+    onSwitch: showSwitch,
+  });
+  const canvas = view.querySelector('canvas');
+  const stageReady = createStage({
+    product: player3d,
+    canvas,
+    screenCanvas: screen,
+    modelUrl: view.dataset.model,
+    labels: Object.fromEntries(all('[data-label]').map((label) => [label.dataset.label, label])),
+    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)'),
+    onKey: (name, down) => demo.key(name, down),
+    onWheel: (clicks) => demo.wheel(-clicks), // up is positive on the stage, clockwise in the firmware
+    onWheelPush: (down) => demo.key('select', down),
+    onSlide: () => demo.turn('lock', !demo.switches.lock),
+  });
+  const demo = await demoReady;
+  stage = await stageReady;
+  const { jam } = demo;
   page.classList.add('is-live');
 
-  for (const button of all('[data-press]')) {
-    button.addEventListener('click', () => {
-      const key = button.dataset.press;
-      press(key);
-      stage.hold(key, true);
-      stage.hold(key, false);
-    });
+  // Browsers only start sound from a click or key press
+  let speaker;
+  const unlock = () => {
+    speaker ??= Speaker.start(jam).catch((error) => console.warn('No sound:', error));
+    void speaker.then((started) => started?.context.resume());
+  };
+  for (const event of ['pointerup', 'click', 'keyup']) {
+    page.addEventListener(event, unlock);
   }
+
+  // ---- the page's own buttons
+  for (const button of all('[data-press]')) {
+    holdable(button, (down) => demo.key(button.dataset.press, down), () => demo.press(button.dataset.press));
+  }
+  for (const button of all('[data-wheel]')) {
+    const turn = () => demo.wheel(Number(button.dataset.wheel));
+    let timer;
+    holdable(button, (down) => {
+      clearInterval(timer);
+      if (down) {
+        turn();
+        timer = setInterval(turn, WHEEL_REPEAT_MS);
+      }
+    }, turn);
+  }
+  for (const button of all('[data-switch]')) {
+    button.addEventListener('click', () => demo.turn(button.dataset.switch, !demo.switches[button.dataset.switch]));
+  }
+  function showSwitch(name, on) {
+    const button = find(`[data-switch="${name}"]`);
+    if (button.dataset.on) {
+      button.textContent = on ? button.dataset.on : button.dataset.off;
+    } else {
+      button.setAttribute('aria-pressed', String(on));
+    }
+    if (name === 'lock') {
+      stage.slide('hold', on);
+    }
+  }
+
+  const syncButton = find('[data-sync]');
+  syncButton.addEventListener('click', () => whileBusy(syncButton, demo.sync));
+  const addButton = find('[data-add-music]');
+  const files = find('[data-files]');
+  const added = find('[data-added]');
+  addButton.addEventListener('click', () => files.click());
+  files.addEventListener('change', () => whileBusy(addButton, async () => {
+    added.textContent = 'Copying…';
+    try {
+      const count = await demo.addMusic([...files.files]);
+      added.textContent = count ? `${count === 1 ? '1 song is' : `${count} songs are`} on the player. Look under Songs.` : 'No new songs. The player takes MP3, FLAC and Opus files.';
+    } catch (error) {
+      console.warn(error);
+      added.textContent = 'That did not work. Press Back on the player and try again.';
+    }
+    files.value = '';
+  }));
+
+  const dialog = find('[data-full]');
+  fullView({
+    dialog,
+    canvas,
+    buttons: all('[data-open-full]'),
+    onChange: (open) => stage.setPose(open ? 'full' : view.dataset.pose),
+  });
+
   for (const input of all('[name="colour"]')) {
     const choose = () => {
       if (input.checked) {
-        view.dataset.colour = input.value;
+        view.dataset.colour = dialog.dataset.colour = input.value;
         stage.setColour(input.value);
       }
     };
@@ -114,29 +125,76 @@ async function playerDemo() {
   followScroll(all('[data-step]'), (pose) => {
     view.dataset.pose = pose;
     stage.setPose(pose);
-    if (pose === 'sync') {
-      player.show('sync');
-    } else if (player.screen === 'sync') {
-      player.show('now');
+    if (!jam.light) {
+      void demo.press('back'); // only wakes the screen; a sleeping player sleeps on
     }
-    draw();
   });
 
-  let last = performance.now();
-  setInterval(() => {
-    const now = performance.now();
-    const { track } = player;
-    player.tick((now - last) / 1000);
-    last = now;
-    if (player.track !== track) {
-      synth.start(player.tune, 0);
-      update();
+  // ---- every frame
+  const ctx = screen.getContext('2d');
+  const image = ctx.createImageData(SCREEN_SIZE, SCREEN_SIZE);
+  const status = find('[data-status]');
+  let lit = true;
+  const frame = () => {
+    requestAnimationFrame(frame);
+    jam.tick();
+    if (jam.paint(image)) {
+      ctx.putImageData(image, 0, 0);
+      stage.screenChanged();
     }
-    synth.queue();
-    if (!document.hidden && (player.playing || player.screen !== 'now' || now / 1000 < volumeUntil + 0.2)) {
-      draw();
+    if (jam.light !== lit) {
+      lit = jam.light;
+      stage.setBacklight(lit);
     }
-  }, TICK_MS);
+    const { playing } = jam;
+    const text = playing ? `Playing ${jam.title}` : 'Paused';
+    if (status.textContent !== text) {
+      status.textContent = text;
+      for (const button of all('[data-play-label]')) {
+        button.textContent = playing ? 'Pause' : button.dataset.playLabel;
+      }
+    }
+  };
+  frame();
+}
+
+async function load(path) {
+  const response = await fetch(page.dataset.music + path);
+  if (!response.ok) {
+    throw new Error(`${path}: ${response.status}`);
+  }
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+/** Goes down and up with a finger or the mouse. A click from a keyboard or screen reader is a short press. */
+function holdable(button, hold, tap) {
+  let held = false;
+  const release = () => {
+    if (held) {
+      held = false;
+      hold(false);
+    }
+  };
+  button.addEventListener('pointerdown', (event) => {
+    if (event.button === 0) {
+      held = true;
+      hold(true);
+    }
+  });
+  for (const event of ['pointerup', 'pointercancel', 'pointerleave']) {
+    button.addEventListener(event, release);
+  }
+  button.addEventListener('contextmenu', (event) => held && event.preventDefault()); // a long touch
+  button.addEventListener('click', (event) => event.detail === 0 && tap());
+}
+
+async function whileBusy(button, work) {
+  button.disabled = true;
+  try {
+    await work();
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function cardCalculator() {

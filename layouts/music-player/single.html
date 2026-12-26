@@ -6,8 +6,9 @@
 {{ $p := .Params }}
 {{ $alg := site.Params.fingerprintAlgorithm | default "sha512" }}
 {{ partial "product-page/styles.html" "css/music-player.css" }}
+{{ $firmware := resources.Get "js/music-player/firmware/chili-jam.wasm" | resources.Fingerprint $alg }}
 
-<article class="mp" data-music-player>
+<article class="mp" data-music-player data-firmware="{{ $firmware.RelPermalink }}" data-music="{{ "music-player/" | relURL }}">
   <div class="mp-tour">
     {{/* The picture shows until the 3D player is ready, and stays when WebGL is unavailable */}}
     <div class="mp-stage" data-stage data-pose="hero" data-colour="chili" data-model="{{ "models/music-player.glb" | relURL }}">
@@ -17,7 +18,7 @@
         <img class="mp-still nozoom" src="{{ $img.RelPermalink }}" width="{{ $img.Width }}" height="{{ $img.Height }}" fetchpriority="high"
           alt="Drawing of {{ $p.name }}: a red, keychain-sized music player with a square screen, five black keys and a thumb wheel.">
       {{ end }}
-      <canvas role="img" aria-label="3D model of {{ $p.name }}. Drag to turn it, tap its keys to use it."></canvas>
+      <canvas role="img" aria-label="3D model of {{ $p.name }}. Drag to turn it, press its keys to use it."></canvas>
       <div class="mp-labels" aria-hidden="true">
         {{ range $p.parts }}<span data-label="{{ .part }}">{{ .label }}</span>{{ end }}
       </div>
@@ -41,16 +42,36 @@
           {{ if .controls }}
             <div class="mp-keys mp-live" role="group" aria-label="{{ $p.name }} buttons">
               <button type="button" data-press="back">Back</button>
-              <button type="button" data-press="up">Wheel up</button>
-              <button type="button" data-press="heart">Like</button>
+              <button type="button" data-wheel="-1">Wheel up</button>
+              <button type="button" data-press="heart">Heart</button>
               <button type="button" data-press="prev">Previous</button>
               <button type="button" data-press="select">Wheel click</button>
               <button type="button" data-press="next">Next</button>
-              <button type="button" data-press="hold">Lock</button>
-              <button type="button" data-press="down">Wheel down</button>
+              <button type="button" data-switch="lock" aria-pressed="false">Lock</button>
+              <button type="button" data-wheel="1">Wheel down</button>
               <button type="button" class="mp-key-play" data-press="play" data-play-label="Play">Play</button>
             </div>
-            <p class="mp-note mp-live">On the playing screen the wheel sets the volume. In a menu it moves the selection.</p>
+            <div class="mp-actions mp-live"><button type="button" class="mp-btn mp-btn-line" data-open-full>Full screen</button></div>
+            <p class="mp-note mp-live">While a song is on the screen, the wheel sets the volume and a click opens the options. Hold Next to skip ahead, or Play for two seconds to put it to sleep.</p>
+          {{ end }}
+          {{ if .switches }}
+            <div class="mp-actions mp-live">
+              <button type="button" class="mp-btn mp-btn-line" data-switch="headphones" data-on="Pull the headphones out" data-off="Plug the headphones in">Pull the headphones out</button>
+            </div>
+            <p class="mp-note mp-live">No jack on yours? Open Settings, Bluetooth, and connect the demo headphones.</p>
+          {{ end }}
+          {{ if .sync }}
+            <div class="mp-actions mp-live">
+              <button type="button" class="mp-btn" data-sync>Sync now</button>
+              <button type="button" class="mp-btn mp-btn-line" data-switch="usb" data-on="Unplug the charger" data-off="Plug in the charger">Plug in the charger</button>
+            </div>
+          {{ end }}
+          {{ if .music }}
+            <div class="mp-actions mp-live">
+              <button type="button" class="mp-btn" data-add-music>Choose songs</button>
+              <input type="file" accept=".mp3,.flac,.opus" multiple hidden data-files aria-label="Songs for the virtual player">
+            </div>
+            <p class="mp-note mp-live" role="status" data-added></p>
           {{ end }}
           {{ if .parts }}
             <ul class="mp-parts">
@@ -126,10 +147,14 @@
     </section>
   {{ end }}
 
+  <dialog class="mp-full" data-full aria-label="{{ $p.name }}, full screen">
+    <form class="mp-full-bar" method="dialog"><p>Use the keys and the wheel. Drag to turn it: the lock is on the left side.</p><button aria-label="Close full screen">Close</button></form>
+  </dialog>
+
   {{ partial "product-page/end.html" . }}
 </article>
 
-{{ $opts := dict "minify" hugo.IsProduction "format" "esm" "targetPath" "js/music-player.js" }}
+{{ $opts := dict "minify" hugo.IsProduction "format" "esm" "targetPath" "js/music-player.js" "externals" (slice "node:module") }}{{/* the firmware can also run in Node */}}
 {{ $script := resources.Get "js/music-player/index.js" | js.Build $opts | resources.Fingerprint $alg }}
 <script type="module" src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}"></script>
 {{ end }}

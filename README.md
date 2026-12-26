@@ -68,12 +68,11 @@ Embed a game (its web build is usually hosted on GitHub Pages of the game's repo
 | `assets/js/product-page/stage.js` | The 3D scene: poses, opened view, colours and key lights. Keys can be held, several at once, the wheel turns and clicks, and switches slide. Each page describes its model in a `model.js`. |
 | `assets/js/product-page/play.js` | The full-screen view. |
 | `assets/js/product-page/scroll.js` | Tells the page which step is in view. |
-| `assets/js/product-page/font.js` | The console SDK's own font, for the small screens. |
 | `layouts/partials/product-page/` | Styles, colour choice, and the end of the page (specs, status, questions, call to action). |
 
 ## Music player page
 
-`/music-player/` shows the pocket music player we are designing: a 3D model that turns as you scroll, with a screen and buttons that work. "Chili Jam" is a working name.
+`/music-player/` shows the pocket music player we are designing. "Chili Jam" is a working name. The 3D model is a 1:1 working copy: it runs the player's real firmware, so every key, menu, setting and sound works.
 
 ![The music player page](content/music-player/featured.png)
 
@@ -82,23 +81,31 @@ Embed a game (its web build is usually hosted on GitHub Pages of the game's repo
 | `content/music-player/index.md` | All copy. Update `specs`, `status` and `faq` here as the project moves. |
 | `layouts/music-player/single.html` | The page. |
 | `assets/css/music-player.css` | The size drawing and the card calculator. |
-| `assets/js/music-player/player.js` | What each key does. No drawing or sound, tested by `player.test.mjs`. |
-| `assets/js/music-player/screen.js` | Draws the 128×128 screen, with the shared font. |
-| `assets/js/music-player/tunes.js`, `synth.js` | The six demo tunes, written as notes and played with Web Audio. No sound files. |
+| `assets/js/music-player/firmware/` | The player's real firmware as WebAssembly, from the [`chili-jam`](https://github.com/chili-chip/chili-jam) repo (`firmware/web/`). Copied as is: change it there, not here. |
+| `assets/js/music-player/demo.js` | What is on the memory card and on the pretend server, and the page's shortcuts. `demo.test.mjs` runs against the real firmware. |
+| `assets/js/music-player/index.js` | Connects the firmware to the 3D model and to the buttons on the page. |
 | `assets/js/music-player/model.js` | Poses, opened view and colours of the 3D model. |
+| `static/music-player/` | The six demo songs (Opus) and three covers. |
 | `static/models/music-player.glb` | The model. |
 
 ```mermaid
 flowchart LR
-  keys[Keys on the model<br>or buttons on the page] --> player[player.js]
-  player --> screen[screen.js] --> stage[stage.js]
-  player --> synth[synth.js] --> speaker((Sound))
-  tunes[tunes.js] --> player
-  tunes --> synth
-  glb[music-player.glb] --> stage
+  keys[Keys, wheel and lock on the model,<br>or buttons on the page] --> firmware[firmware/<br>WebAssembly]
+  card[(Memory card:<br>demo songs, visitor's own files)] <--> firmware
+  server[Pretend Jellyfin server] -->|sync| firmware
+  firmware -->|screen, backlight| stage[stage.js]
+  firmware --> speaker((Sound))
 ```
 
-Run the tests with `npm test`.
+**What is made up:** the music server is inside the page, so nothing is sent anywhere, and visitors can't enter a server or a password. The battery is always at 80%. Bluetooth headphones are pretend too, and a volume step is smaller than on the device. Songs that visitors add stay in the tab and are gone after a reload.
+
+**A new firmware build:** [build it](https://github.com/chili-chip/chili-jam/blob/main/docs/firmware/web.md), copy `chili-jam.js`, `chili-jam.wasm`, `jam.js`, `speaker.js` and `server.js` into `assets/js/music-player/firmware/`, and run `npm test`.
+
+**The demo songs** are written as notes in `tools/music-player-tunes/tunes.js`. To make the files again (needs Playwright and ffmpeg):
+
+```sh
+node tools/music-player-tunes/record.cjs
+```
 
 ### Change the model
 

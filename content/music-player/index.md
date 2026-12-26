@@ -1,6 +1,6 @@
 ---
 title: "Chili Jam, a pocket music player"
-description: "A small clip-on music player with a headphone jack, Bluetooth and real buttons that syncs with your own Jellyfin server. In design at chilichip: try the working 3D demo."
+description: "A small clip-on music player with a headphone jack, Bluetooth and real buttons that syncs with your own Jellyfin server. In design at chilichip: try a virtual one that runs the real firmware."
 type: "music-player"
 showZenMode: false
 sharingLinks: false
@@ -21,17 +21,23 @@ hero:
 steps:
   - pose: "use"
     title: "Go on, use it."
-    text: "The screen is live and the buttons work. Press the keys on the model, or use the ones below. The menus are a preview of what we plan, and the six tunes are ours."
+    text: "This is not a video. The player on this page runs the real firmware, the same code we write for the device. Press and hold the keys, turn the wheel, get lost in the settings. The tunes are ours."
     controls: true
   - pose: "jack"
     title: "A headphone jack, on purpose."
     text: "Plug in and the sound moves from Bluetooth to the wire. The slider on the side locks the keys, so your pocket can't skip a song."
+    switches: true
   - pose: "clip"
     title: "Clip it on and forget it."
     text: "A sleeve, a strap, a waistband. The steel clip holds on, and it slides off when you want the player flat."
   - pose: "sync"
     title: "Syncs at home. Plays anywhere."
-    text: "While it charges, it fetches your playlists and favourite albums from your Jellyfin server over Wi-Fi. Outside, Wi-Fi stays off. Your plays and favourites go back to the server next time you are home."
+    text: "While it charges, it fetches your playlists and favourite albums from your Jellyfin server over Wi-Fi. Outside, Wi-Fi stays off. Your plays and favourites go back to the server next time you are home. The virtual player syncs with a pretend server on this page."
+    sync: true
+  - pose: "usb"
+    title: "Try it with your own songs."
+    text: "Plug it into a computer and it is a USB drive. Pick some MP3, FLAC or Opus files and the virtual player copies them, reads the tags and plays them. They stay in this browser and are not uploaded."
+    music: true
   - pose: "inside"
     title: "Two screws and you're in."
     text: "The battery is on a plug, so you can replace it when it wears out. We plan to publish the board, the case and the firmware, like everything else we make."
