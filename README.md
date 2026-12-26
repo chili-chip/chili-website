@@ -164,7 +164,7 @@ npm run case:build                      # static/models/console-case.glb
 npm test                                # case.test.mjs checks the parts, the labels and the 600 KB budget
 ```
 
-Four parts have no 3D model in KiCad's library: the RP2350 (QFN-60), the MAX98357A (TQFN-16), the USB-C socket and the two small push buttons. `kicad-export.sh` uses a model of the same size and shape for each. The KiCad battery model is the old 8 mm cell, so the 5 mm cell is drawn in `export.html` instead. The motion sensor, rumble motor and clock (U8, U9, U10, M1, C60 to C66 and R60) are not fitted on the launch console, so `export.html` leaves them out (`NOT_FITTED`).
+Four parts have no 3D model in KiCad's library: the RP2350 (QFN-60), the MAX98357A (TQFN-16), the USB-C socket and the two small push buttons. `kicad-export.sh` uses a model of the same size and shape for each. The KiCad battery model is the old 8 mm cell, so the 5 mm cell is drawn in `export.html` instead. The motion sensor, rumble motor, clock and radio (U8, U9, U10, M1, C60 to C66, R60, U7, C50, C51, R50 and R51) are not fitted on the launch console, so `export.html` leaves them out (`NOT_FITTED`).
 
 To update the games or the OS, activate the Emscripten SDK, install the 32blit tools (`pip install 32blit`) and run `scripts/console-web/build.sh`. Add a game by adding its repository to the list at the top of the script and its name to `steps` in `content/console/index.md`. How the OS and the page talk is in the SDK docs: [The console in a web page](https://sdk.chilichip.eu/guides/web-console/).
 

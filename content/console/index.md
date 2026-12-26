@@ -33,7 +33,7 @@ steps:
     text: "Hold Start for two seconds and the console goes to sleep. Hold it for one second to wake it up. Try it here."
   - pose: "inside"
     title: "Look inside."
-    text: "This is the prototype, so it can still change. One board with every chip on it, a 2.0″ screen, soft button pads, a thin battery, a speaker and two shell halves. Each of the 73 parts on the board comes from its design files. We publish the boards and the software, like everything else we make."
+    text: "This is the prototype, so it can still change. One board with every chip on it, a 2.0″ screen, soft button pads, a thin battery, a speaker and two shell halves. Each of the 68 parts on the board comes from its design files. We publish the boards and the software, like everything else we make."
     parts: true
   - pose: "back"
     title: "Made to hang with your keys."
