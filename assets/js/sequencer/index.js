@@ -98,10 +98,10 @@ function onKey(key, down) {
     changed = true;
     own ||= key === KEY.SHIFT; // other patterns and settings are not part of the story
   }
-  const slot = loop.recording;
+  const wasRecording = loop.recording;
   loop.key(key, down);
   stage?.hold(KEYS[key], down);
-  if (!slot && loop.recording) {
+  if (!wasRecording && loop.recording) {
     void listen();
   }
 }
