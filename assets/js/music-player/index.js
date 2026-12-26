@@ -35,24 +35,41 @@ async function virtualPlayer() {
     modelUrl: view.dataset.model,
     labels: Object.fromEntries(all('[data-label]').map((label) => [label.dataset.label, label])),
     reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)'),
-    onKey: (name, down) => demo.key(name, down),
-    onWheel: (clicks) => demo.wheel(-clicks), // up is positive on the stage, clockwise in the firmware
-    onWheelPush: (down) => demo.key('select', down),
+    onKey: (name, down) => {
+      startSound();
+      demo.key(name, down);
+    },
+    onWheel: (clicks) => {
+      startSound();
+      demo.wheel(-clicks); // up is positive on the stage, clockwise in the firmware
+    },
+    onWheelPush: (down) => {
+      startSound();
+      demo.key('select', down);
+    },
     onSlide: () => demo.turn('lock', !demo.switches.lock),
   });
+  /** Only once the player is used: on an iPhone it stops the music of other apps. */
+  let speaker;
+  function startSound() {
+    if (!speaker) {
+      speaker = new Speaker(demo.jam);
+      speaker.ready.catch((error) => console.warn('No sound:', error));
+    }
+  }
   const demo = await demoReady;
   stage = await stageReady;
   const { jam } = demo;
   page.classList.add('is-live');
 
-  // Browsers only start sound from a click or key press
-  let speaker;
-  const unlock = () => {
-    speaker ??= Speaker.start(jam).catch((error) => console.warn('No sound:', error));
-    void speaker.then((started) => started?.context.resume());
-  };
-  for (const event of ['pointerup', 'click', 'keyup']) {
-    page.addEventListener(event, unlock);
+  for (const control of all('[data-press], [data-wheel], [data-switch], [data-sync]')) {
+    for (const event of ['pointerdown', 'click']) {
+      control.addEventListener(event, startSound);
+    }
+  }
+  // Safari only starts sound right inside these events, and a touch counts when the finger goes up
+  for (const event of ['pointerup', 'touchend', 'click', 'keydown']) {
+    window.addEventListener(event, () => speaker?.resume(), true);
   }
 
   // ---- the page's own buttons

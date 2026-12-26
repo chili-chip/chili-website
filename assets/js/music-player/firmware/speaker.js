@@ -47,21 +47,31 @@ class JamSpeaker extends AudioWorkletProcessor {
 registerProcessor('jam-speaker', JamSpeaker);`;
 
 export class Speaker {
-  /** Call from a click or key press: browsers only start sound then. */
-  static async start(jam) {
-    const context = new AudioContext({ latencyHint: 'interactive' });
-    void context.resume();
-    const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
-    await context.audioWorklet.addModule(url);
-    URL.revokeObjectURL(url);
-    return new Speaker(jam, context);
+  /** Create it when the visitor uses the player, not before: on an iPhone it stops the music of other apps. */
+  constructor(jam) {
+    this.jam = jam;
+    // The silent switch of an iPhone mutes a page, unless the page says it plays music
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    this.context = new AudioContext({ latencyHint: 'interactive' });
+    this.ready = this.#connect();
+    this.resume();
   }
 
-  constructor(jam, context) {
-    this.jam = jam;
-    this.context = context;
-    this.node = new AudioWorkletNode(context, 'jam-speaker', { numberOfInputs: 0, outputChannelCount: [2] });
-    this.node.connect(context.destination);
+  /**
+   * Starts the sound, also after a phone call stopped it. Call it from every click, key press and end of a touch.
+   * Safari only listens directly inside the event handler, so do not `await` anything before it.
+   */
+  resume() {
+    // Not awaited: outside a click, Safari never answers
+    if (this.context.state !== 'running') this.context.resume().catch(() => {});
+  }
+
+  async #connect() {
+    const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
+    await this.context.audioWorklet.addModule(url);
+    URL.revokeObjectURL(url);
+    this.node = new AudioWorkletNode(this.context, 'jam-speaker', { numberOfInputs: 0, outputChannelCount: [2] });
+    this.node.connect(this.context.destination);
     this.sent = 0; // seconds
     this.node.port.onmessage = ({ data }) => this.#fill(data);
     this.#fill(0);
