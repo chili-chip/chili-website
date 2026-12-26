@@ -80,7 +80,11 @@ export async function createConsole({ base, screen, onFrame = () => {}, onPower 
       ],
       ...extra.hooks,
     };
-    return create(module);
+    // SDL names the page after the game when it opens its window: keep the page's own title
+    const title = document.title;
+    const started = await create(module);
+    document.title = title;
+    return started;
   };
 
   const bootOs = async () => {
