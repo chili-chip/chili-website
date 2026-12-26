@@ -4,7 +4,8 @@
   "private": true,
   "description": "Source of chilichip.eu, the ChiliChip website: blog, docs and game pages, built with Hugo and the Blowfish theme.",
   "scripts": {
-    "dev": "hugo server --minify -D -E -F"
+    "dev": "hugo server --minify -D -E -F",
+    "test": "node --test \"assets/js/**/*.test.mjs\""
   },
   "repository": {
     "type": "git",

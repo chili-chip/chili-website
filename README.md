@@ -36,6 +36,7 @@ If the build fails with a theme error, the submodule is missing or out of date: 
 | `content/posts/<slug>/index.md` | Blog posts. Images sit next to `index.md` in the same folder (`featured.png` is the cover). Set `authors: ["<id>"]` in the front matter; ids are files in `data/authors/`. Always name a person: the site-wide "chilichip" author box is off (`showAuthor = false` in `params.toml`), so a post without `authors` has no byline. Set `ai: [...]` to what generative AI made or helped make (`art`, `sound`, `text`, `code`); a post with any of them shows *Written with AI help, edited by …* under its title, linked to the [How we use AI](content/ai/index.md) page (`layouts/partials/ai-use-note.html`). Leave it empty when no AI was used. |
 | `content/docs/` | Documentation: the `/docs/` hub page, which links the MkDocs sites (console SDK, game SDK, creator, CLI, citsy), and the console pages in `vgc-zero/` (they set `authors` like posts). |
 | `content/about/index.md` | The About page: who we are and a short bio per team member. Linked from the top menu and the footer (`menus.en.toml`). Team members are cards made with the `team` and `team-member` shortcodes; add a new one there and in `data/authors/`. Pass `image="img/authors/<id>.jpg"` to show a photo instead of initials. |
+| `content/music-player/index.md` | The music player landing page. All copy, specs and the project status are in its front matter; see [Music player page](#music-player-page). |
 | `content/games/<game>/index.md` | One page per game. Set `authors: ["<id>"]` like on posts; it shows an author box and lists the game on the author's page. The playable web build is embedded with the `game-iframe` shortcode (below). |
 | `data/authors/<id>.json` | Post authors (name, bio, `image`, links), see [Blowfish: Multiple Authors](https://blowfish.page/docs/multi-author/). `image` is a path under `assets/`: put a square photo (512×512 JPEG, no EXIF/GPS data) in `assets/img/authors/<id>.jpg`. Hugo crops it to the round avatar. |
 | `layouts/shortcodes/` | Our own shortcodes: `game-iframe`, `screenshot`, `team` and `team-member` (About page cards). |
@@ -55,6 +56,71 @@ Embed a game (its web build is usually hosted on GitHub Pages of the game's repo
 ```md
 {{< game-iframe url="https://snek-game.chilichip.eu/" width="600" height="600" title="Snek" >}}
 ```
+
+## Product pages
+
+`/music-player/` is a landing page for something we are designing. Pages like it share their look and their 3D stage, and each adds its own demo:
+
+| File | What it does |
+| --- | --- |
+| `assets/css/product-page.css` | Shared styles, from the [chilichip design system](https://github.com/chili-chip/chilichip-brand). Fonts are in `static/fonts/` (SIL OFL). |
+| `assets/js/product-page/stage.js` | The 3D scene: poses, opened view, colours and key lights. Keys can be held, several at once, the wheel turns and clicks, and switches slide. Each page describes its model in a `model.js`. |
+| `assets/js/product-page/play.js` | The full-screen view. |
+| `assets/js/product-page/scroll.js` | Tells the page which step is in view. |
+| `layouts/partials/product-page/` | Styles, colour choice, and the end of the page (specs, status, questions, call to action). |
+
+## Music player page
+
+`/music-player/` shows the pocket music player we are designing. "Chili Jam" is a working name. The 3D model is a 1:1 working copy: it runs the player's real firmware, so every key, menu, setting and sound works.
+
+![The music player page](content/music-player/featured.png)
+
+| File | What it does |
+| --- | --- |
+| `content/music-player/index.md` | All copy. Update `specs`, `status` and `faq` here as the project moves. |
+| `layouts/music-player/single.html` | The page. |
+| `assets/css/music-player.css` | The size drawing and the card calculator. |
+| `assets/js/music-player/firmware/` | The player's real firmware as WebAssembly, from the [`chili-jam`](https://github.com/chili-chip/chili-jam) repo (`firmware/web/`). Copied as is: change it there, not here. |
+| `assets/js/music-player/demo.js` | What is on the memory card and on the pretend server, and the page's shortcuts. `demo.test.mjs` runs against the real firmware. |
+| `assets/js/music-player/index.js` | Connects the firmware to the 3D model and to the buttons on the page. |
+| `assets/js/music-player/model.js` | Poses, opened view and colours of the 3D model. |
+| `static/music-player/` | The six demo songs (Opus) and three covers. |
+| `static/models/music-player.glb` | The model. |
+
+```mermaid
+flowchart LR
+  keys[Keys, wheel and lock on the model,<br>or buttons on the page] --> firmware[firmware/<br>WebAssembly]
+  card[(Memory card:<br>demo songs, visitor's own files)] <--> firmware
+  server[Pretend Jellyfin server] -->|sync| firmware
+  firmware -->|screen, backlight| stage[stage.js]
+  firmware --> speaker((Sound))
+```
+
+**What is made up:** the music server is inside the page, so nothing is sent anywhere, and visitors can't enter a server or a password. The battery is always at 80%. Bluetooth headphones are pretend too, and a volume step is smaller than on the device. Songs that visitors add stay in the tab and are gone after a reload.
+
+**A new firmware build:** [build it](https://github.com/chili-chip/chili-jam/blob/main/docs/firmware/web.md), copy `chili-jam.js`, `chili-jam.wasm`, `jam.js`, `speaker.js` and `server.js` into `assets/js/music-player/firmware/`, and run `npm test`.
+
+**The demo songs** are written as notes in `tools/music-player-tunes/tunes.js`. To make the files again (needs Playwright and ffmpeg):
+
+```sh
+node tools/music-player-tunes/record.cjs
+```
+
+### Change the model
+
+Replace `static/models/music-player.glb`. The page finds parts by name, so the file needs:
+
+- **Axes:** front to +Z, up is +Y, body centred on the origin, real size in metres.
+- **Nodes:** `shell_front`, `shell_back`, `display`, `screen`, `board`, `battery`, `clip`, `screw_1`, `screw_2`, `wheel` (origin on its axis), `hold`, `key_play`, `key_prev`, `key_next`, `key_back`, `key_heart`.
+- **Materials that change colour:** `shell`, `keys`, `glyph`, `glyph_play`, `mark`.
+
+Compress it first:
+
+```sh
+npx @gltf-transform/cli optimize in.glb static/models/music-player.glb --compress meshopt --flatten false --join false --instance false --palette false --simplify false
+```
+
+Then make new pictures: `content/music-player/player.png` (shown before the 3D loads and when WebGL is off) and `featured.png` (share image).
 
 ## Deploy
 
