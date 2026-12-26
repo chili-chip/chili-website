@@ -122,3 +122,8 @@ weight = 9
 name = "music player"
 pageRef = "music-player"
 weight = 2
+
+[[footer]]
+name = "sequencer"
+pageRef = "sequencer"
+weight = 2
