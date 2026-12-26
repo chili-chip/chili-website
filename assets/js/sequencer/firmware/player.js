@@ -58,20 +58,35 @@ async function addWorklet(context, code) {
   URL.revokeObjectURL(url);
 }
 
+// iPhones treat page sound like a ringtone, which the silent switch mutes, unless the page says it plays music.
+// "playback" does not allow the microphone.
+function setAudioSession(type) {
+  if (navigator.audioSession) navigator.audioSession.type = type;
+}
+
 export class Player {
-  /** Call from a click or key press: browsers only start sound then. */
-  static async start(loop) {
-    const context = new AudioContext({ sampleRate: SAMPLE_RATE, latencyHint: 'interactive' });
-    await addWorklet(context, WORKLET);
-    await context.resume();
-    return new Player(loop, context);
+  /** Browsers only start sound from a click or key press. Call resume() from every one of those. */
+  constructor(loop) {
+    this.loop = loop;
+    setAudioSession('playback');
+    this.context = new AudioContext({ sampleRate: SAMPLE_RATE, latencyHint: 'interactive' });
+    this.ready = this.#connect();
+    this.resume();
   }
 
-  constructor(loop, context) {
-    this.loop = loop;
-    this.context = context;
-    this.node = new AudioWorkletNode(context, 'loop-queue', { outputChannelCount: [2] });
-    this.node.connect(context.destination);
+  /**
+   * Starts the sound, also after a phone call or another app stopped it. Safari only listens directly inside the
+   * event handler, so do not `await` anything before it. A touch counts when the finger goes up, not down.
+   */
+  resume() {
+    // Not awaited: without a click, Safari never answers
+    if (this.context.state !== 'running') this.context.resume().catch(() => {});
+  }
+
+  async #connect() {
+    await addWorklet(this.context, WORKLET);
+    this.node = new AudioWorkletNode(this.context, 'loop-queue', { outputChannelCount: [2] });
+    this.node.connect(this.context.destination);
     this.sent = 0; // frames
     this.node.port.onmessage = ({ data }) => {
       this.#fill(data.played);
@@ -89,9 +104,16 @@ export class Player {
   /** Asks for the microphone. Recording in the loop then works as on the device. */
   async useMicrophone() {
     if (this.microphone) return;
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-    });
+    setAudioSession('play-and-record');
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      });
+    } catch (error) {
+      setAudioSession('playback');
+      throw error;
+    }
     // A context of its own, at the rate of the microphone: Firefox refuses to mix rates.
     const context = new AudioContext();
     await addWorklet(context, MICROPHONE);
@@ -111,6 +133,7 @@ export class Player {
     this.microphone = null;
     microphone?.stream.getTracks().forEach((t) => t.stop());
     await microphone?.context.close();
+    if (microphone) setAudioSession('playback');
   }
 
   async stop() {

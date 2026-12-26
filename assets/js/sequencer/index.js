@@ -61,7 +61,7 @@ const controls = new Controls(onKey);
 let own = shared || returning;
 /** Something was done that is worth keeping. Never set for a shared loop: that must not replace the visitor's own. */
 let changed = false;
-let audio; // promise of the Player, from the first click on
+let audio; // the Player, from the first use on
 let recording = null;
 let stage;
 let sendMidi;
@@ -159,13 +159,18 @@ function wake() {
   loop.power(true);
 }
 
-/** Browsers only start sound from a click or key press, so every control calls this. */
+/** Every control calls this. Browsers wait for a click or key press, so the listeners below go on trying. */
 function startAudio() {
-  if (navigator.userActivation && !navigator.userActivation.isActive) {
-    return; // a finger that just went down does not count yet, but it will when it goes up
+  if (!audio) {
+    audio = new Player(loop);
+    audio.ready.catch((error) => console.warn('No sound:', error));
   }
-  audio ??= Player.start(loop).catch((error) => console.warn('No sound:', error));
-  void audio.then((player) => player?.context.state !== 'running' && player?.context.resume());
+  audio.resume();
+}
+
+// Safari only allows it right inside these events, and a touch counts when the finger goes up
+for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
+  window.addEventListener(type, () => audio?.resume(), true);
 }
 
 for (const button of all('[data-press]')) {
@@ -238,7 +243,6 @@ document.addEventListener('keyup', ({ code }) => {
   } else if (code === 'Enter') {
     pushWheel(false);
   }
-  startAudio();
 });
 window.addEventListener('blur', () => controls.releaseAll());
 
@@ -314,7 +318,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     recording?.finish();
     controls.releaseAll();
-    void audio?.then((player) => player?.closeMicrophone());
+    void audio?.closeMicrophone();
     loop.flush(); // also stops it
     keep();
   }
@@ -521,10 +525,9 @@ function barHeight(track, note) {
 /** A recording started on the toy itself. The first time, the browser has to ask for the microphone. */
 async function listen() {
   const message = find('[data-record-status]');
-  const player = await audio;
   clearTimeout(listen.timer);
-  listen.timer = setTimeout(() => player?.closeMicrophone(), MICROPHONE_FOR_MS);
-  if (player?.microphone) {
+  listen.timer = setTimeout(() => audio.closeMicrophone(), MICROPHONE_FOR_MS);
+  if (audio.microphone) {
     return true;
   }
   if (!recording) {
@@ -535,7 +538,7 @@ async function listen() {
   };
   tell('Allow the microphone to record. The sound stays in this browser.');
   try {
-    await player.useMicrophone();
+    await audio.useMicrophone();
   } catch (error) {
     console.warn('Recording failed:', error);
     tell('No microphone here, or it is not allowed. The built-in sounds still play.');
