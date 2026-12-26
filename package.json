@@ -5,7 +5,7 @@
   "description": "Source of chilichip.eu, the ChiliChip website: blog, docs and game pages, built with Hugo and the Blowfish theme.",
   "scripts": {
     "dev": "hugo server --minify -D -E -F",
-    "test": "node --test \"scripts/**/*.test.mjs\"",
+    "test": "node --test \"scripts/**/*.test.mjs\" \"assets/js/**/*.test.mjs\"",
     "model:build": "node scripts/console-model/build.mjs",
     "model:posters": "node scripts/console-model/posters.mjs"
   },

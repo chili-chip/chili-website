@@ -1,0 +1,10 @@
+{{/* Colour choice of a product landing page. Pass the list of colours, each with id and label. */}}
+<fieldset class="mp-colours mp-live">
+  <legend class="sr-only">Colour</legend>
+  {{ range $i, $colour := . }}
+    <label>
+      <input type="radio" name="colour" value="{{ .id }}" {{ if not $i }}checked{{ end }}>
+      <span class="mp-swatch" data-swatch="{{ .id }}"></span>{{ .label }}
+    </label>
+  {{ end }}
+</fieldset>

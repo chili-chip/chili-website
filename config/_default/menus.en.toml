@@ -117,3 +117,13 @@ weight = 8
 name = "rss"
 url = "/index.xml"
 weight = 9
+
+[[footer]]
+name = "music player"
+pageRef = "music-player"
+weight = 2
+
+[[footer]]
+name = "sequencer"
+pageRef = "sequencer"
+weight = 2

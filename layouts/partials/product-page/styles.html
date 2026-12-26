@@ -1,0 +1,4 @@
+{{/* Styles of a product landing page. Pass the page's own style sheet, for example "css/music-player.css". */}}
+{{ $css := slice (resources.Get "css/product-page.css") (resources.Get .) | resources.Concat (replaceRE `^css/` "css/page-" .) }}
+{{ $css = $css | resources.Minify | resources.Fingerprint (site.Params.fingerprintAlgorithm | default "sha512") }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">

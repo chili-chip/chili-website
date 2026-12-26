@@ -1,10 +1,10 @@
 {{- /*
   AI tag under a post's title (chili-website#101, decision 0006 in chili-chip/chili-business#52):
   the front matter field `ai` lists what was made with generative AI, any of art, sound, text, code.
-  Empty or missing: no line. Same kinds and order as the AI tag on Chili Platform.
+  Used on blog posts and on the music player and sequencer pages. Empty or missing: no line. Same kinds and order as the AI tag on Chili Platform.
 */ -}}
 {{- $ai := .Params.ai | default slice -}}
-{{- if and $ai (eq .Section "posts") -}}
+{{- if and $ai (in (slice "posts" "music-player" "sequencer") .Type) -}}
   {{- $order := slice "art" "sound" "text" "code" -}}
   {{- $words := dict "art" "art" "sound" "sound and music" "text" "text" "code" "code" -}}
   {{- $kinds := slice -}}

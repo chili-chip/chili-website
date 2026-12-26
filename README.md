@@ -36,6 +36,8 @@ If the build fails with a theme error, the submodule is missing or out of date: 
 | `content/posts/<slug>/index.md` | Blog posts. Images sit next to `index.md` in the same folder (`featured.png` is the cover). Set `authors: ["<id>"]` in the front matter; ids are files in `data/authors/`. Always name a person: the site-wide "chilichip" author box is off (`showAuthor = false` in `params.toml`), so a post without `authors` has no byline. Set `ai: [...]` to what generative AI made or helped make (`art`, `sound`, `text`, `code`); a post with any of them shows *Written with AI help, edited by …* under its title, linked to the [How we use AI](content/ai/index.md) page (`layouts/partials/ai-use-note.html`). Leave it empty when no AI was used. |
 | `content/docs/` | Documentation: the `/docs/` hub page, which links the MkDocs sites (console SDK, game SDK, creator, CLI, citsy), and the console pages in `vgc-zero/` (they set `authors` like posts). |
 | `content/about/index.md` | The About page: who we are and a short bio per team member. Linked from the top menu and the footer (`menus.en.toml`). Team members are cards made with the `team` and `team-member` shortcodes; add a new one there and in `data/authors/`. Pass `image="img/authors/<id>.jpg"` to show a photo instead of initials. |
+| `content/music-player/index.md` | The music player landing page. All copy, specs and the project status are in its front matter; see [Music player page](#music-player-page). |
+| `content/sequencer/index.md` | The sequencer landing page, made the same way; see [Sequencer page](#sequencer-page). |
 | `content/games/<game>/index.md` | One page per game. Set `authors: ["<id>"]` like on posts; it shows an author box and lists the game on the author's page. The playable web build is embedded with the `game-iframe` shortcode (below). |
 | `data/authors/<id>.json` | Post authors (name, bio, `image`, links), see [Blowfish: Multiple Authors](https://blowfish.page/docs/multi-author/). `image` is a path under `assets/`: put a square photo (512×512 JPEG, no EXIF/GPS data) in `assets/img/authors/<id>.jpg`. Hugo crops it to the round avatar. |
 | `layouts/shortcodes/` | Our own shortcodes: `game-iframe`, `screenshot`, `team` and `team-member` (About page cards). |
@@ -96,6 +98,104 @@ Node names in the model:
 | `board` | main board and small parts | |
 
 The model has no normals; the page uses flat shading. The hero budget is 600 KB (v3.0.0: 345 KB, from a 12 MB KiCad export). `npm test` fails if a module is missing or the file is over budget.
+
+## Product pages
+
+`/music-player/` and `/sequencer/` are landing pages for things we are designing. They share their look and their 3D stage, and each adds its own demo:
+
+| File | What it does |
+| --- | --- |
+| `assets/css/product-page.css` | Shared styles, from the [chilichip design system](https://github.com/chili-chip/chilichip-brand). Fonts are in `static/fonts/` (SIL OFL). |
+| `assets/js/product-page/stage.js` | The 3D scene: poses, opened view, colours and key lights. Keys can be held, several at once, the wheel turns and clicks, and switches slide. Each page describes its model in a `model.js`. |
+| `assets/js/product-page/play.js` | The full-screen view. |
+| `assets/js/product-page/scroll.js` | Tells the page which step is in view. |
+| `assets/js/product-page/font.js` | The console SDK's own font, for the small screens. |
+| `layouts/partials/product-page/` | Styles, colour choice, and the end of the page (specs, status, questions, call to action). |
+
+## Music player page
+
+`/music-player/` shows the pocket music player we are designing: a 3D model that turns as you scroll, with a screen and buttons that work. "Chili Jam" is a working name.
+
+![The music player page](content/music-player/featured.png)
+
+| File | What it does |
+| --- | --- |
+| `content/music-player/index.md` | All copy. Update `specs`, `status` and `faq` here as the project moves. |
+| `layouts/music-player/single.html` | The page. |
+| `assets/css/music-player.css` | The size drawing and the card calculator. |
+| `assets/js/music-player/player.js` | What each key does. No drawing or sound, tested by `player.test.mjs`. |
+| `assets/js/music-player/screen.js` | Draws the 128×128 screen, with the shared font. |
+| `assets/js/music-player/tunes.js`, `synth.js` | The six demo tunes, written as notes and played with Web Audio. No sound files. |
+| `assets/js/music-player/model.js` | Poses, opened view and colours of the 3D model. |
+| `static/models/music-player.glb` | The model. |
+
+```mermaid
+flowchart LR
+  keys[Keys on the model<br>or buttons on the page] --> player[player.js]
+  player --> screen[screen.js] --> stage[stage.js]
+  player --> synth[synth.js] --> speaker((Sound))
+  tunes[tunes.js] --> player
+  tunes --> synth
+  glb[music-player.glb] --> stage
+```
+
+Run the tests with `npm test`.
+
+### Change the model
+
+Replace `static/models/music-player.glb`. The page finds parts by name, so the file needs:
+
+- **Axes:** front to +Z, up is +Y, body centred on the origin, real size in metres.
+- **Nodes:** `shell_front`, `shell_back`, `display`, `screen`, `board`, `battery`, `clip`, `screw_1`, `screw_2`, `wheel` (origin on its axis), `hold`, `key_play`, `key_prev`, `key_next`, `key_back`, `key_heart`.
+- **Materials that change colour:** `shell`, `keys`, `glyph`, `glyph_play`, `mark`.
+
+Compress it first:
+
+```sh
+npx @gltf-transform/cli optimize in.glb static/models/music-player.glb --compress meshopt --flatten false --join false --instance false --palette false --simplify false
+```
+
+Then make new pictures: `content/music-player/player.png` (shown before the 3D loads and when WebGL is off) and `featured.png` (share image).
+
+## Sequencer page
+
+`/sequencer/` shows the keyring sequencer and sampler we are designing. "Chili Loop" is a working name. The 3D model is a 1:1 working copy of the toy: it runs the real firmware, so every key, combination, menu, light and sound works. Loops and recordings stay in the visitor's browser. Scrolling adds sounds, and visitors can record their own.
+
+![The sequencer page](content/sequencer/featured.png)
+
+| File | What it does |
+| --- | --- |
+| `content/sequencer/index.md` | All copy. Update `specs`, `status` and `faq` here as the project moves. |
+| `layouts/sequencer/single.html` | The page. |
+| `assets/css/sequencer.css` | The pattern grid and the controls. |
+| `assets/js/sequencer/firmware/` | The toy's real firmware as WebAssembly, from the `chili-loop` project (`firmware/web/`). Copied as is: change it there, not here. |
+| `assets/js/sequencer/controls.js` | Which keys are down. Lets a mouse, with its one finger, keep WRITE, TRACK and SHIFT down. |
+| `assets/js/sequencer/toy.js` | What the page adds around the firmware: starter loops, the pattern grid and shared links. `toy.test.mjs` runs against the real firmware. |
+| `assets/js/sequencer/loops.js` | The loops you can start from. |
+| `assets/js/sequencer/samples.js` | The built-in samples, made in code. No sound files. |
+| `assets/js/sequencer/midi.js`, `motion.js` | MIDI devices and the phone's motion sensor, when the visitor connects them. |
+| `assets/js/sequencer/model.js` | Poses, opened view and colours of the 3D model. |
+| `static/models/sequencer.glb` | The model. |
+
+```mermaid
+flowchart LR
+  keys[Keys on the model,<br>buttons, keyboard] --> controls[controls.js] --> firmware[firmware/<br>WebAssembly]
+  grid[Pattern grid,<br>shared link] <--> toy[toy.js] <--> firmware
+  mic((Microphone)) --> firmware
+  firmware <--> memory[(IndexedDB)]
+  firmware -->|screen and key lights| stage[stage.js]
+  firmware --> speaker((Sound))
+```
+
+The firmware decides what each key does. The page differs in one thing: a tap on SHIFT holds it until the next key.
+
+**A new firmware build:** copy `chili-loop.js`, `chili-loop.wasm`, `loop.js`, `player.js` and `memory.js` into `assets/js/sequencer/firmware/` and run `npm test`.
+
+**Shared links** look like `/sequencer/#loop=…`: a compressed [`.loop` file](https://github.com/chili-chip/chili-loop/blob/main/docs/firmware/loop-file.md) with all 16 patterns, sounds and settings. Recordings are not in the link. A shared loop is not saved, so it never replaces the visitor's own.
+
+**What is made up:** the battery level (80%), and the sound of the small speaker, which is not imitated.
+
+**The model** follows the same rules as the [music player's](#change-the-model). Its nodes are listed in `model.js`. The materials that change colour are `shell`, `panel`, `key`, `fn`, `label` and `mark`.
 
 ## Deploy
 
