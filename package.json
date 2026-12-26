@@ -7,7 +7,8 @@
     "dev": "hugo server --minify -D -E -F",
     "test": "node --test \"scripts/**/*.test.mjs\" \"assets/js/**/*.test.mjs\"",
     "model:build": "node scripts/console-model/build.mjs",
-    "model:posters": "node scripts/console-model/posters.mjs"
+    "model:posters": "node scripts/console-model/posters.mjs",
+    "case:build": "node scripts/console-case/export.mjs"
   },
   "repository": {
     "type": "git",

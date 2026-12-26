@@ -1,0 +1,78 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// Builds the Slab from scene.js and exports it with the part names the page needs (see export.mjs).
+import * as THREE from 'three';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { BTN, build, bareBoard } from './scene.js';
+
+const material = (name, from) => Object.assign(from.clone(), { name });
+
+window.exportCase = async () => {
+  const slab = build('slab');
+  const { front, back } = slab.userData.parts;
+  const [frontBody, floor, screenGroup, caps, pipe, label] = front.children;
+  const [glass, active] = screenGroup.children;
+  const [a, b, x, y, cross, dimple, start, select] = caps.children;
+
+  const root = new THREE.Group();
+  root.name = 'console';
+  root.scale.setScalar(0.001); // glTF is in metres
+
+  const shellFront = new THREE.Group();
+  shellFront.name = 'shell_front';
+  frontBody.material = material('shell', frontBody.material);
+  shellFront.add(frontBody, floor, glass, pipe, label);
+
+  const screen = new THREE.Mesh(active.geometry, new THREE.MeshBasicMaterial({ color: 0x000000, name: 'screen' }));
+  screen.name = 'screen';
+  screen.position.copy(active.position);
+
+  const keyMaterial = material('key', a.material);
+  const pillMaterial = material('pill', start.material);
+  const keys = [];
+  for (const [name, mesh] of Object.entries({ a, b, x, y })) {
+    mesh.name = `key_${name}`;
+    mesh.material = keyMaterial;
+    keys.push(mesh);
+  }
+  for (const [name, mesh] of Object.entries({ start, select })) {
+    mesh.name = `key_${name}`;
+    mesh.material = pillMaterial;
+    keys.push(mesh);
+  }
+
+  // The d-pad as four arms, so each direction goes down on its own, round a centre that stays
+  const depth = cross.geometry.parameters.options.depth;
+  const bevel = { depth, bevelEnabled: true, bevelSize: 0.6, bevelThickness: 0.6, bevelSegments: 5, curveSegments: 12 };
+  const arm = (w, h) => {
+    const shape = new THREE.Shape();
+    shape.moveTo(-w / 2, -h / 2).lineTo(w / 2, -h / 2).lineTo(w / 2, h / 2).lineTo(-w / 2, h / 2).closePath();
+    return new THREE.ExtrudeGeometry(shape, bevel);
+  };
+  const ARM = 6.2 - 1.2, LONG = 6.6 - 0.9, OUT = 3.1 + 6.6 / 2 + 0.15; // 0.6 mm bevel on each side
+  const centre = new THREE.Mesh(arm(ARM, ARM), keyMaterial);
+  centre.position.copy(cross.position);
+  dimple.material = keyMaterial;
+  shellFront.add(centre, dimple);
+  for (const [name, dx, dy, w, h] of [['up', 0, OUT, ARM, LONG], ['down', 0, -OUT, ARM, LONG], ['left', -OUT, 0, LONG, ARM], ['right', OUT, 0, LONG, ARM]]) {
+    const mesh = new THREE.Mesh(arm(w, h), keyMaterial);
+    mesh.name = `key_${name}`;
+    mesh.position.set(BTN.dpad[0] + dx, BTN.dpad[1] + dy, cross.position.z);
+    keys.push(mesh);
+  }
+
+  const board = bareBoard({ withPanel: false });
+  board.name = 'board';
+  back.name = 'shell_back';
+  back.children[0].material = material('back', back.children[0].material);
+
+  root.add(shellFront, screen, ...keys, board, back);
+  const scene = new THREE.Scene();
+  scene.add(root);
+  const glb = await new GLTFExporter().parseAsync(scene, { binary: true });
+  return btoa(Array.from(new Uint8Array(glb), (c) => String.fromCharCode(c)).join(''));
+};
+window.ready = true;
+</script></body></html>

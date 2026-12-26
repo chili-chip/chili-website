@@ -101,7 +101,7 @@ The model has no normals; the page uses flat shading. The hero budget is 600 KB 
 
 ## Product pages
 
-`/music-player/` and `/sequencer/` are landing pages for things we are designing. They share their look and their 3D stage, and each adds its own demo:
+`/console/`, `/music-player/` and `/sequencer/` are landing pages for things we are designing. They share their look and their 3D stage, and each adds its own demo:
 
 | File | What it does |
 | --- | --- |
@@ -111,6 +111,35 @@ The model has no normals; the page uses flat shading. The hero budget is 600 KB 
 | `assets/js/product-page/scroll.js` | Tells the page which step is in view. |
 | `assets/js/product-page/font.js` | The console SDK's own font, for the small screens. |
 | `layouts/partials/product-page/` | Styles, colour choice, and the end of the page (specs, status, questions, call to action). |
+
+## Console page
+
+`/console/` is the console's landing page. Its 3D console runs the real chili OS and games, built for the browser from [32blit-sdk](https://github.com/chili-chip/32blit-sdk) and the game repositories. Every button works as on the console: Select opens the system menu in a game, holding it quits to home, and holding Start for 2 s puts it to sleep.
+
+![The console page](content/console/featured.png)
+
+| File | What it does |
+| --- | --- |
+| `content/console/index.md` | All copy. Update `specs`, `status` and `faq` here as the project moves. |
+| `layouts/console/single.html` | The page. |
+| `assets/css/console.css` | The buttons on the page and the keyboard table. |
+| `assets/js/console/web-console.js` | Runs the OS and the games, each as its own WebAssembly module, and draws the screen. |
+| `assets/js/console/power.js`, `screen.js` | Sleep and wake timing, and scaling to the 2.0" screen. Tested by `console.test.mjs`. |
+| `assets/js/console/model.js` | Poses and opened view of the 3D model. |
+| `static/models/console-case.glb` | The model, from `npm run case:build` (`scripts/console-case/`, a copy of the case design). |
+| `static/console/web/` | The OS, the games and `games.json`, from `scripts/console-web/build.sh`. |
+
+```mermaid
+flowchart LR
+  sdk[32blit-sdk: vgc-os] --> build[scripts/console-web/build.sh]
+  games[game repos] --> build
+  build --> web[static/console/web/]
+  web --> page[assets/js/console/web-console.js]
+  case[scripts/console-case/scene.js] --> glb[static/models/console-case.glb]
+  glb --> page
+```
+
+To update the games or the OS, activate the Emscripten SDK, install the 32blit tools (`pip install 32blit`) and run `scripts/console-web/build.sh`. Add a game by adding its repository to the list at the top of the script and its name to `steps` in `content/console/index.md`. How the OS and the page talk is in the SDK docs: [The console in a web page](https://sdk.chilichip.eu/guides/web-console/).
 
 ## Music player page
 

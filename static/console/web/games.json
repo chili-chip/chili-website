@@ -1,0 +1,38 @@
+[
+  {
+    "file": "space-fighter.blit",
+    "module": "games/space-fighter",
+    "repo": "chili-chip/chili-space-fighter",
+    "commit": "19ec6c4"
+  },
+  {
+    "file": "snek.blit",
+    "module": "games/snek",
+    "repo": "chili-chip/chili-snake",
+    "commit": "2f5283d"
+  },
+  {
+    "file": "tetris.blit",
+    "module": "games/tetris",
+    "repo": "chili-chip/chili-tetris",
+    "commit": "f48f9f7"
+  },
+  {
+    "file": "minesweeper.blit",
+    "module": "games/minesweeper",
+    "repo": "chili-chip/chili-minesweeper",
+    "commit": "e6ab3bb"
+  },
+  {
+    "file": "city.blit",
+    "module": "games/city",
+    "repo": "chili-chip/chili-city",
+    "commit": "097c5e4"
+  },
+  {
+    "file": "game-of-life.blit",
+    "module": "games/game-of-life",
+    "repo": "chili-chip/chili-game-of-life",
+    "commit": "84867ec"
+  }
+]
