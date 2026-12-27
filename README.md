@@ -4,7 +4,7 @@ Source of [chilichip.eu](https://chilichip.eu): the blog, the docs and the game 
 
 ## Requirements
 
-- **Hugo extended 0.167.0.** CI builds with 0.167.0 (`.github/workflows/pages.yml`). The lower bound comes from `config/_default/module.toml` (`min = "0.167.0"`), the upper bound from the pinned Blowfish theme v3.9.0 (`max = "0.167.0"` in `themes/blowfish/config.toml`); outside that range Hugo warns that the theme is not compatible. Newer Hugo releases build the site too, but wait for a Blowfish release that supports them before moving CI. Get it from the [Hugo releases page](https://github.com/gohugoio/hugo/releases) (`hugo_extended_0.167.0_*`), or see [Install Hugo](https://gohugo.io/installation/). Check with `hugo version`: the output must contain `+extended`.
+- **Hugo 0.172.3.** CI builds with 0.172.3 (`.github/workflows/pages.yml`). The lower bound comes from `config/_default/module.toml` (`min = "0.169.0"`), the upper bound from the pinned Blowfish theme v3.13.0 (`max = "0.172.3"` in `themes/blowfish/config.toml`); outside that range Hugo warns that the theme is not compatible, and an older Hugo fails to build it. A Dependabot update of the theme can need a newer Hugo: raise both in the same pull request. Get it from the [Hugo releases page](https://github.com/gohugoio/hugo/releases) (`hugo_0.172.3_*`; in this version the `hugo_extended_*` file is the same archive, and `hugo version` no longer prints `+extended`), or see [Install Hugo](https://gohugo.io/installation/).
 - **Git**, to fetch the theme submodule.
 - **Node.js 26 with npm 12** (as CI: `npm install --global npm@12`; CI takes the exact version from `ci/npm/package-lock.json`, which Dependabot keeps current). `npm ci` installs three.js, which Hugo bundles into the 3D console on the landing page (`assets/js/console-stage.js`), and the tools that build the console model. Without it the build fails.
 
@@ -235,7 +235,7 @@ The firmware decides what each key does. The page differs in one thing: a tap on
 
 ## Deploy
 
-`.github/workflows/pages.yml` builds the site with Hugo 0.167.0 extended and deploys it to the `chili-website` Cloudflare Pages project with [Direct Upload](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/) (`cloudflare/wrangler-action`). `chilichip.eu` is the project's custom domain.
+`.github/workflows/pages.yml` builds the site with Hugo 0.172.3 and deploys it to the `chili-website` Cloudflare Pages project with [Direct Upload](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/) (`cloudflare/wrangler-action`). `chilichip.eu` is the project's custom domain.
 
 | Event | What happens | URL |
 | --- | --- | --- |
