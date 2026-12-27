@@ -163,13 +163,12 @@ SDK features (work in progress):
 - Packaging & distribution flow
 
 Automated CI:
-- Games auto-build via GitHub Actions targeting 6 platforms with artifacts you can download directly from each release:
+- Games auto-build via GitHub Actions targeting 5 platforms with artifacts you can download directly from each release:
     - chilichip console
     - 32blit (console)
     - Web
     - Windows
     - Linux
-    - MacOS
 
 
 The [console SDK](https://sdk.chilichip.eu/) is a **fork of the 32blit SDK** with:
