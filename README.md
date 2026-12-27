@@ -6,7 +6,7 @@ Source of [chilichip.eu](https://chilichip.eu): the blog, the docs and the game 
 
 - **Hugo 0.172.3.** CI builds with 0.172.3 (`.github/workflows/pages.yml`). The lower bound comes from `config/_default/module.toml` (`min = "0.169.0"`), the upper bound from the pinned Blowfish theme v3.13.0 (`max = "0.172.3"` in `themes/blowfish/config.toml`); outside that range Hugo warns that the theme is not compatible, and an older Hugo fails to build it. A Dependabot update of the theme can need a newer Hugo: raise both in the same pull request. Get it from the [Hugo releases page](https://github.com/gohugoio/hugo/releases) (`hugo_0.172.3_*`; in this version the `hugo_extended_*` file is the same archive, and `hugo version` no longer prints `+extended`), or see [Install Hugo](https://gohugo.io/installation/).
 - **Git**, to fetch the theme submodule.
-- **Node.js 26 with npm 12** (as CI: `npm install --global npm@12`; CI takes the exact version from `ci/npm/package-lock.json`, which Dependabot keeps current). `npm ci` installs three.js, which Hugo bundles into the 3D console on the landing page (`assets/js/console-stage.js`), and the tools that build the console model. Without it the build fails.
+- **Node.js 26 with npm 12** (as CI: `npm install --global npm@12`; CI takes the exact version from `ci/npm/package-lock.json`, which Dependabot keeps current). `npm ci` installs three.js, which Hugo bundles into the 3D console on the landing page (`assets/js/console-stage.js`), and the tools that build the console model. Without it the build fails. `.npmrc` sets `min-release-age=7`: `npm install` skips versions published less than 7 days ago, as Dependabot does, and `npm ci` is not affected. For an urgent security fix run `npm install <package> --min-release-age=0`.
 
 ## Run locally
 
@@ -37,6 +37,7 @@ If the build fails with a theme error, the submodule is missing or out of date: 
 | `content/docs/` | Documentation: the `/docs/` hub page, which links the MkDocs sites (console SDK, game SDK, creator, CLI, citsy), and the console pages in `vgc-zero/` (they set `authors` like posts). |
 | `content/about/index.md` | The About page: who we are and a short bio per team member. Linked from the top menu and the footer (`menus.en.toml`). Team members are cards made with the `team` and `team-member` shortcodes; add a new one there and in `data/authors/`. Pass `image="img/authors/<id>.jpg"` to show a photo instead of initials. |
 | `content/privacy/index.md` | The Privacy page: what the visit statistics collect. Linked from the footer. Change it together with [Visit statistics](#visit-statistics). |
+| `content/credits/index.md` | The Credits page: the people and projects behind the open source software, fonts, music and art we use. Linked from the footer. Add a row when a project starts using someone else's work. |
 | `content/music-player/index.md` | The music player landing page. All copy, specs and the project status are in its front matter; see [Music player page](#music-player-page). |
 | `content/sequencer/index.md` | The sequencer landing page, made the same way; see [Sequencer page](#sequencer-page). |
 | `content/games/<game>/index.md` | One page per game. Set `authors: ["<id>"]` like on posts; it shows an author box and lists the game on the author's page. The playable web build is embedded with the `game-iframe` shortcode (below). |
