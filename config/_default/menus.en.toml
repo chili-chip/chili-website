@@ -104,6 +104,11 @@ pageRef = "ai"
 weight = 6
 
 [[footer]]
+name = "privacy"
+pageRef = "privacy"
+weight = 6
+
+[[footer]]
 name = "credits"
 pageRef = "credits"
 weight = 6

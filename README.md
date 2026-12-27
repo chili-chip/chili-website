@@ -36,6 +36,7 @@ If the build fails with a theme error, the submodule is missing or out of date: 
 | `content/posts/<slug>/index.md` | Blog posts. Images sit next to `index.md` in the same folder (`featured.png` is the cover). Set `authors: ["<id>"]` in the front matter; ids are files in `data/authors/`. Always name a person: the site-wide "chilichip" author box is off (`showAuthor = false` in `params.toml`), so a post without `authors` has no byline. Set `ai: [...]` to what generative AI made or helped make (`art`, `sound`, `text`, `code`); a post with any of them shows *Written with AI help, edited by …* under its title, linked to the [How we use AI](content/ai/index.md) page (`layouts/partials/ai-use-note.html`). Leave it empty when no AI was used. |
 | `content/docs/` | Documentation: the `/docs/` hub page, which links the MkDocs sites (console SDK, game SDK, creator, CLI, citsy), and the console pages in `vgc-zero/` (they set `authors` like posts). |
 | `content/about/index.md` | The About page: who we are and a short bio per team member. Linked from the top menu and the footer (`menus.en.toml`). Team members are cards made with the `team` and `team-member` shortcodes; add a new one there and in `data/authors/`. Pass `image="img/authors/<id>.jpg"` to show a photo instead of initials. |
+| `content/privacy/index.md` | The Privacy page: what the visit statistics collect. Linked from the footer. Change it together with [Visit statistics](#visit-statistics). |
 | `content/credits/index.md` | The Credits page: the people and projects behind the open source software, fonts, music and art we use. Linked from the footer. Add a row when a project starts using someone else's work. |
 | `content/music-player/index.md` | The music player landing page. All copy, specs and the project status are in its front matter; see [Music player page](#music-player-page). |
 | `content/sequencer/index.md` | The sequencer landing page, made the same way; see [Sequencer page](#sequencer-page). |
@@ -264,6 +265,14 @@ Images are served as they are (`disableImageOptimization` in `config/_default/pa
 3. `chilichip.eu` is added under **Workers & Pages > chili-website > Custom domains** in the Cloudflare dashboard. Cloudflare manages its DNS record.
 
 The site moved from GitHub Pages in [#69](https://github.com/chili-chip/chili-website/issues/69).
+
+## Visit statistics
+
+[Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/) counts the visits. It is switched on for the `chilichip.eu` zone, and Cloudflare adds the script when it serves a page. Do not add a snippet to the templates: only one works per page ([FAQ](https://developers.cloudflare.com/web-analytics/faq/)).
+
+- **Where to look:** Cloudflare dashboard > **Analytics & Logs > Web Analytics** > `chilichip.eu`. Visits, pages, referring sites, countries, up to six months back. The zone also covers the subdomains (docs, games), so filter by **Host**.
+- **EU visitors:** the site's settings there have an option that leaves out visitors from the EU ([setup options](https://developers.cloudflare.com/web-analytics/get-started/)). While it is on, visits from Poland are missing.
+- **No UTM.** Cloudflare does not log query strings, so `?utm_source=…` is not visible. Use the referring site instead.
 
 ## Updating the theme
 
