@@ -268,10 +268,16 @@ The site moved from GitHub Pages in [#69](https://github.com/chili-chip/chili-we
 
 ## Visit statistics
 
-[Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/) counts the visits. It is switched on for the `chilichip.eu` zone, and Cloudflare adds the script when it serves a page. Do not add a snippet to the templates: only one works per page ([FAQ](https://developers.cloudflare.com/web-analytics/faq/)).
+[Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/) counts the visits. The script loads only after the visitor chooses **Allow** in the consent banner; **visit statistics** in the footer reopens it.
 
-- **Where to look:** Cloudflare dashboard > **Analytics & Logs > Web Analytics** > `chilichip.eu`. Visits, pages, referring sites, countries, up to six months back. The zone also covers the subdomains (docs, games), so filter by **Host**.
-- **EU visitors:** the site's settings there have an option that leaves out visitors from the EU ([setup options](https://developers.cloudflare.com/web-analytics/get-started/)). While it is on, visits from Poland are missing.
+| Part | Where |
+| --- | --- |
+| Choice, six-month expiry, production hosts only | `assets/js/consent/consent.js` (tests next to it) |
+| Banner and footer button | `layouts/partials/extend-footer.html`, `assets/js/consent/main.js`, `.cc-consent` in `assets/css/custom.css` |
+
+**Cloudflare must not add the script itself**, because that would skip the question. In Web Analytics the `chilichip.eu` site stays on *Enable with JS Snippet installation* ([options](https://developers.cloudflare.com/web-analytics/get-started/)). To check: `curl https://chilichip.eu` must not contain `cloudflareinsights`.
+
+- **Where to look:** Cloudflare dashboard > **Analytics & Logs > Web Analytics** > `chilichip.eu`. Visits, pages, referring sites, countries, up to six months back. Only visitors who said yes are there. The platform reports to the same site, so filter by **Host**. The docs and games on subdomains have no banner and are not counted.
 - **No UTM.** Cloudflare does not log query strings, so `?utm_source=…` is not visible. Use the referring site instead.
 
 ## Updating the theme

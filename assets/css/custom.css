@@ -909,3 +909,72 @@ html.dark .cc-post-art {
     transition: none;
   }
 }
+
+/* Consent for the visit statistics (layouts/partials/extend-footer.html).
+   Both buttons share one style on purpose: a no must be as easy as a yes. */
+.cc-consent-open {
+  margin-top: 0.75rem;
+  color: rgb(var(--color-neutral-500));
+  font-size: 0.875rem;
+}
+
+.cc-consent-open:hover {
+  text-decoration: underline;
+}
+
+.cc-consent {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 60;
+  width: min(26rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  border: 1px solid rgba(var(--color-neutral-500), 0.4);
+  border-radius: 1rem;
+  background: rgb(var(--color-neutral));
+  box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.5);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.dark .cc-consent {
+  background: rgb(var(--color-neutral-900));
+}
+
+.cc-consent[hidden],
+.cc-consent-open[hidden] {
+  display: none;
+}
+
+.cc-consent h2 {
+  margin-bottom: 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.cc-consent a {
+  text-decoration: underline;
+}
+
+.cc-consent p + p {
+  margin-top: 0.5rem;
+}
+
+.cc-consent-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.cc-consent-actions button {
+  min-height: 2.75rem;
+  border: 1px solid currentColor;
+  border-radius: 0.6rem;
+  font-weight: 600;
+}
+
+.cc-consent button:focus-visible {
+  outline: 2px solid rgb(var(--color-primary-500));
+  outline-offset: 2px;
+}
