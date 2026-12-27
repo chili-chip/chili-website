@@ -17,6 +17,7 @@ Each project has its own docs site now. Pick the one for what you want to do.
 | Use the chili platform: account, store, buying and selling games, linking a console | [Platform help center](https://platform.chilichip.eu/help) |
 | Make a game without code | [Chili Creator docs](https://creator.chilichip.eu/) |
 | Code a game in C++ | [Console SDK docs](https://sdk.chilichip.eu/) |
+| Publish a C++ game on the chili platform | [Publishing a game](https://sdk.chilichip.eu/guides/publishing/) |
 | Add menus, scenes, saves and music to a C++ game | [Game SDK docs](https://game-sdk.chilichip.eu/) |
 | Build, pack and flash games from the terminal | [chilichip CLI docs](https://cli.chilichip.eu/) |
 | Play Bitsy games on the console | [citsy player docs](https://citsy.chilichip.eu/docs/) |
@@ -45,6 +46,7 @@ The [console SDK](https://sdk.chilichip.eu/) is the C++ SDK for the console, bas
 - [Getting started](https://sdk.chilichip.eu/getting-started/): install the tools and make your first game.
 - [Tutorials](https://sdk.chilichip.eu/tutorials/): the game loop, input, sprites, sound, saves and a complete game.
 - [Examples](https://sdk.chilichip.eu/examples/) and [guides](https://sdk.chilichip.eu/guides/assets/).
+- [Publishing a game](https://sdk.chilichip.eu/guides/publishing/): upload a build, get it reviewed and set it live for players.
 - [API reference](https://sdk.chilichip.eu/api/).
 
 ## Game SDK
@@ -57,7 +59,7 @@ The [game SDK](https://game-sdk.chilichip.eu/) is a library on top of the consol
 
 ## chilichip CLI
 
-The [chilichip CLI](https://cli.chilichip.eu/) packs assets, builds games and copies them to the console. The console SDK uses it.
+The [chilichip CLI](https://cli.chilichip.eu/) packs assets, builds games, copies them to the console and [uploads them to the chili platform](https://cli.chilichip.eu/publish/). The console SDK uses it.
 
 ## citsy
 
