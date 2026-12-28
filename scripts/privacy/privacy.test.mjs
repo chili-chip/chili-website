@@ -8,7 +8,7 @@ const read = (path) => readFile(new URL(path, root), 'utf8');
 
 test('the privacy page says what the visit statistics collect', async () => {
   const page = await read('content/privacy/index.md');
-  for (const text of ['Cloudflare Web Analytics', 'no cookies', 'without its query string', 'six months', 'data controller']) {
+  for (const text of ['Cloudflare Web Analytics', 'no cookies', 'without its query string', 'six months', 'data controller', 'only after you choose **Allow**', 'your consent']) {
     assert.ok(page.includes(text), `missing: ${text}`);
   }
 });
