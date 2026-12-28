@@ -23,9 +23,9 @@ body:has(.hm) #menu-blur { opacity: 1 !important; }
 .hm-slot img { position: absolute; left: 50%; top: 50%; width: auto; max-width: none; height: 166.7%; margin: 0; translate: -50% -50%; }
 .is-live .hm-slot img { visibility: hidden; }
 
-/* First screen */
-.hm-hero { position: relative; height: 100vh; height: 100svh; min-height: 40rem; padding: calc(var(--mp-header) + 5vh) var(--hm-edge) 0; background: var(--hm-ink); color: var(--hm-bone); overflow: clip; overflow-clip-margin: 0; }
-.hm-hero h1 { max-width: 9em; font-size: clamp(3rem, min(5.6vw, 12vh), 7rem); line-height: 0.98; letter-spacing: -0.035em; }
+/* First screen. On wide screens it starts further left than the menu, to keep the headline clear of the console */
+.hm-hero { --hm-edge: min(max(var(--mp-gutter), calc((100vw - 82rem) / 2 + var(--mp-gutter))), 10vw); position: relative; height: 100vh; height: 100svh; min-height: 40rem; padding: calc(var(--mp-header) + 5vh) var(--hm-edge) 0; background: var(--hm-ink); color: var(--hm-bone); overflow: clip; overflow-clip-margin: 0; }
+.hm-hero h1 { max-width: 9em; font-size: clamp(3rem, min(4vw, 10vh), 6rem); line-height: 0.98; letter-spacing: -0.035em; }
 .hm-hero-copy { position: absolute; left: var(--hm-edge); bottom: 3.5rem; display: grid; gap: 1.25rem; width: min(28rem, 34vw); }
 .hm-hero .mp-note { color: #9aa3b5; }
 .hm-hero .mp-btn-line, .hm-hero .mp-btn-line:hover { color: var(--hm-bone); }
@@ -98,7 +98,7 @@ body:has(.hm) #menu-blur { opacity: 1 !important; }
 @media (max-width: 1080px) {
   .hm-hero { min-height: 38rem; }
   .hm-hero { padding-top: calc(var(--mp-header) + 2rem); }
-  .hm-hero h1 { font-size: clamp(2.4rem, min(12.6vw, 7svh), 6rem); }
+  .hm-hero h1 { font-size: clamp(1.5rem, min(7.8vw, 6svh), 5rem); }
   /* Its own background, so the console passes behind the text on its way down. Not fully opaque: Chromium then
      skips what is under it, and with WebGL below it can cut the wrong part. */
   .hm-hero-copy { inset: auto 0 0; width: auto; gap: 1rem; padding: 1rem var(--mp-gutter) 1.5rem; background: rgb(7 8 12 / 0.99); }

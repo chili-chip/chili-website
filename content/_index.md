@@ -6,7 +6,7 @@ ai: ["art", "text", "code"]
 # Landing page copy, rendered by layouts/partials/home/custom.html.
 # Games and blog posts on the landing page come from content/games and content/posts.
 hero:
-  title: "Fun that isn't your phone."
+  title: "Stop doomscrolling. Get real hardware."
   lead: "Three tiny machines with real buttons. One for games, one for beats, one for your music. No feed, no notifications."
   play: "Play the beat"
   stop: "Stop the beat"
