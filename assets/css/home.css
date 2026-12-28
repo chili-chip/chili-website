@@ -1,0 +1,127 @@
+/*
+ * Landing page (layouts/partials/home/custom.html), on top of product-page.css.
+ * .hm-view is one 3D view that stays on the screen; the devices in it follow the .hm-slot boxes.
+ * Backgrounds and the big words are under it. Text with .hm-* or .mp-* that must be read or clicked is above it.
+ */
+
+.hm { --hm-ink: #07080c; --hm-bone: #f4f1ea; --hm-red: #ff3030; --hm-green: #6fe33a; --hm-edge: max(var(--mp-gutter), calc((100vw - 82rem) / 2 + var(--mp-gutter))); }
+.hm ul { margin: 0; padding: 0; list-style: none; }
+.hm li { margin: 0; padding: 0; }
+.hm .mp-btn[aria-busy='true'] { cursor: progress; opacity: 0.7; }
+
+/* The first screen is dark in the light theme too, so the menu needs its background from the start */
+body:has(.hm) #menu-blur { opacity: 1 !important; }
+
+.hm-stage { position: relative; overflow-x: clip; }
+.hm-view { position: sticky; z-index: 1; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; }
+.hm-view canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.hm:not(.is-live) .hm-view { pointer-events: none; }
+.hm-hero-copy, .hm-copy, .hm-specs, .hm-size-head, .hm-size h3, .hm-size p { position: relative; z-index: 2; }
+
+.hm-slot { position: relative; height: var(--slot); width: calc(var(--slot) * var(--w) / var(--h)); }
+/* The case is 600 of 1000 pixels high in the pictures */
+.hm-slot img { position: absolute; left: 50%; top: 50%; width: auto; max-width: none; height: 166.7%; margin: 0; translate: -50% -50%; }
+.is-live .hm-slot img { visibility: hidden; }
+
+/* First screen */
+.hm-hero { position: relative; height: 100vh; height: 100svh; min-height: 40rem; padding: calc(var(--mp-header) + 5vh) var(--hm-edge) 0; background: var(--hm-ink); color: var(--hm-bone); overflow: clip; overflow-clip-margin: 0; }
+.hm-hero h1 { max-width: 9em; font-size: clamp(3rem, min(5.6vw, 12vh), 7rem); line-height: 0.98; letter-spacing: -0.035em; }
+.hm-hero-copy { position: absolute; left: var(--hm-edge); bottom: 3.5rem; display: grid; gap: 1.25rem; width: min(28rem, 34vw); }
+.hm-hero .mp-note { color: #9aa3b5; }
+.hm-hero .mp-btn-line, .hm-hero .mp-btn-line:hover { color: var(--hm-bone); }
+.hm-hero .mp-btn-line:hover { background: var(--hm-bone); color: var(--hm-ink); }
+.hm-hero .hm-slot { position: absolute; }
+.hm-hero [data-slot='console'] { --slot: min(80vh, 48vw); right: 25vw; bottom: -14vh; }
+.hm-hero [data-slot='sequencer'] { --slot: min(52vh, 33vw); right: 4vw; bottom: 1vh; }
+.hm-hero [data-slot='player'] { --slot: min(30vh, 21vw); right: 3vw; top: calc(var(--mp-header) + 2vh); }
+
+/* A full screen per device: a big word, the device in front of it, and the facts */
+.hm-device { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 3rem; min-height: max(100vh, calc(var(--mp-header) + 2vh + var(--hm-size) * 0.78 + 25rem)); padding: calc(var(--mp-header) + 2rem) var(--hm-edge) 2.75rem; background: var(--hm-bg); color: var(--hm-ink); scroll-margin-top: 0; overflow-x: clip; }
+.hm-console { --hm-bg: var(--hm-bone); --hm-word: var(--hm-ink); --hm-size: min(29vw, 50vh); }
+.hm-sequencer { --hm-bg: var(--hm-red); --hm-word: #4c0710; --hm-size: min(27.5vw, 50vh); }
+.hm-player { --hm-bg: var(--hm-green); --hm-word: var(--hm-ink); --hm-size: min(22vw, 46vh); }
+.mp .hm-word { position: absolute; inset: calc(var(--mp-header) + 1vh) 0 auto; max-width: none; color: var(--hm-word); font: 800 var(--hm-size)/0.8 'Syne', ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.05em; text-align: center; white-space: nowrap; user-select: none; -webkit-user-select: none; }
+.hm-device > .hm-slot { --slot: min(78vh, 60vw); position: absolute; left: 52%; top: calc(50vh + var(--mp-header) / 2 + 1vh); translate: -50% -50%; }
+.hm-sequencer > .hm-slot { --slot: min(64vh, 50vw); }
+.hm-player > .hm-slot { --slot: min(66vh, 52vw); }
+.hm-copy { display: grid; gap: 1rem; max-width: min(26rem, 27vw); }
+.hm-copy h2 { font-size: clamp(1.6rem, 2.3vw, 2.5rem); }
+.hm-copy .mp-actions { gap: 0.6rem; }
+.hm-copy .mp-btn { padding: 0.9rem 1rem; font-size: 0.8rem; }
+.hm-name { font: 500 1rem/1.3 'IBM Plex Mono', ui-monospace, monospace; }
+.hm-specs { justify-self: end; width: min(17rem, 100%); margin: 0; }
+.hm-specs div { padding-block: 0.7rem; border-top: 2px solid currentColor; }
+.hm-specs dt { font: 500 0.85rem/1.4 'IBM Plex Mono', ui-monospace, monospace; }
+.hm-specs dd { margin: 0; font-weight: 650; }
+.hm-device .mp-btn-line { color: var(--hm-ink); }
+.hm-device .mp-btn-line:hover { background: var(--hm-ink); color: var(--hm-bone); }
+.hm-device .mp-btn-dark { box-shadow: none; }
+.hm-device :focus-visible, .hm-size :focus-visible { outline-color: var(--hm-ink); }
+
+/* All of them next to a bank card. --mm is one millimetre */
+.hm-size { --mm: min(0.33vw, 0.5vh); position: relative; padding: calc(var(--mp-header) + 4vh) var(--hm-edge) 3rem; background: var(--hm-bone); color: var(--hm-ink); }
+.hm-size-head { display: grid; gap: 1.25rem; max-width: 46rem; }
+.hm-size ul { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; margin: clamp(2rem, 7vh, 5rem) 0 2rem; }
+.hm-size .hm-slot { --slot: calc(var(--h) * var(--mm)); margin-bottom: 1.5rem; }
+.hm-card .hm-slot { background: #d8d3c7; border-radius: calc(3.2 * var(--mm)); }
+.hm-card .hm-slot::before { content: ''; position: absolute; left: 11%; top: 36%; width: 14%; height: 18%; background: #9aa3b5; border-radius: calc(1 * var(--mm)); }
+.hm-card .hm-slot::after { content: ''; position: absolute; left: 11%; bottom: 14%; width: 46%; height: 6%; background: #9aa3b5; }
+.hm-size li { min-height: calc(96 * var(--mm)); display: flex; flex-direction: column; justify-content: flex-end; }
+.hm-size li p { white-space: nowrap; }
+.hm-size li h3 a { color: inherit !important; }
+.hm-size .mp-note, .hm-size li p { color: #565e6e; font-size: 0.95rem; }
+
+/* Below the devices */
+.hm-games, .hm-make, .hm-posts { padding-block: clamp(4.5rem, 10vw, 8rem); }
+.hm-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem 3rem; margin-bottom: clamp(2rem, 4vw, 3.5rem); }
+.hm-head h2 + p { margin-top: 0.75rem; color: var(--mp-muted); }
+.hm-games ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; }
+.hm-games li a, .hm-posts li a { display: block; color: inherit !important; text-decoration: none !important; }
+.hm-games img { display: block; width: 100%; height: auto; aspect-ratio: 1; margin: 0; object-fit: cover; image-rendering: pixelated; }
+.hm-games h3, .hm-posts h3 { margin-top: 1rem; }
+.hm li a:hover h3 { text-decoration: underline; text-underline-offset: 0.2em; }
+.hm-games img, .hm-posts img { transition: translate 0.12s, box-shadow 0.12s; }
+.hm-games a:hover img, .hm-posts a:hover img { translate: -6px -6px; box-shadow: 6px 6px 0 var(--mp-chili); }
+.hm-make { background: var(--mp-surface); }
+.hm-make .mp-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 3rem clamp(3rem, 7vw, 7rem); }
+.hm-make h2 + p { margin-top: 1rem; color: var(--mp-muted); }
+.hm-make li { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 0.25rem 1.5rem; padding-block: 1.5rem; border-top: 1px solid var(--mp-line); }
+.hm-make li h3 { grid-row: span 2; font: 800 1.6rem/1.1 'Syne', ui-sans-serif, system-ui, sans-serif; }
+.hm-make li a { justify-self: start; }
+.hm-posts ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem 1.25rem; }
+.hm-posts img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; margin: 0; object-fit: cover; }
+.hm-posts .hm-no-cover { background: var(--mp-chili-deep); object-fit: contain; padding: 0.75rem; }
+.hm-posts time { color: var(--mp-muted); font-size: 0.95rem; }
+.hm .mp-cta .mp-btn-line { color: var(--mp-on-chili); }
+.hm .mp-cta .mp-btn-line:hover { background: var(--mp-ink); color: var(--hm-bone); }
+
+@media (max-width: 1080px) {
+  .hm-hero { min-height: 38rem; }
+  .hm-hero { padding-top: calc(var(--mp-header) + 2rem); }
+  .hm-hero h1 { font-size: clamp(2.4rem, min(12.6vw, 7svh), 6rem); }
+  /* Its own background, so the console passes behind the text on its way down. Not fully opaque: Chromium then
+     skips what is under it, and with WebGL below it can cut the wrong part. */
+  .hm-hero-copy { inset: auto 0 0; width: auto; gap: 1rem; padding: 1rem var(--mp-gutter) 1.5rem; background: rgb(7 8 12 / 0.99); }
+  .hm-hero-copy .mp-actions { gap: 0.75rem; margin-top: 0; }
+  .hm-hero-copy .mp-btn { padding-inline: 1rem; font-size: 0.85rem; }
+  .hm-hero [data-slot='console'] { --slot: min(38svh, 78vw); right: auto; left: 7vw; bottom: auto; top: max(32svh, 14.5rem); }
+  .hm-hero [data-slot='sequencer'] { --slot: min(25svh, 50vw); right: 7vw; bottom: auto; top: max(43svh, 17.5rem); }
+  .hm-hero [data-slot='player'] { --slot: min(17svh, 34vw); right: 6vw; top: max(25svh, 12.5rem); }
+  .mp .hm-word { top: calc(var(--mp-header) + 1.75rem); }
+  .hm-copy { max-width: 34rem; }
+  .hm-device { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; min-height: 0; padding-top: calc(var(--mp-header) + 62svh); padding-bottom: 3.5rem; }
+  .hm-device > .hm-slot, .hm-sequencer > .hm-slot, .hm-player > .hm-slot { --slot: min(50svh, 118vw); left: 50%; top: calc(var(--mp-header) + 31svh); }
+  .hm-sequencer > .hm-slot, .hm-player > .hm-slot { --slot: min(44svh, 104vw); }
+  .hm-specs { justify-self: stretch; width: auto; }
+  .hm-specs div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); border-top-width: 1px; }
+  .hm-size { --mm: 0.5vw; padding-top: 4.5rem; }
+  .hm-size ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem 1.5rem; }
+  .hm-size li { min-height: 0; }
+  .hm-games ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; }
+  .hm-make .mp-wrap, .hm-posts ul { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .hm-make li { display: block; }
+  .hm-make li h3 { margin-bottom: 0.5rem; }
+}

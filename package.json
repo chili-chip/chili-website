@@ -8,7 +8,9 @@
     "test": "node --test \"scripts/**/*.test.mjs\" \"assets/js/**/*.test.mjs\"",
     "model:build": "node scripts/console-model/build.mjs",
     "model:posters": "node scripts/console-model/posters.mjs",
-    "case:build": "node scripts/console-case/export.mjs"
+    "case:build": "node scripts/console-case/export.mjs",
+    "home:screens": "node scripts/home/build.mjs",
+    "home:stills": "node scripts/home/build.mjs stills"
   },
   "repository": {
     "type": "git",

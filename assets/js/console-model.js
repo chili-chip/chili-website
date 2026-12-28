@@ -1,7 +1,6 @@
 // Loads the console web model (static/models/console.glb, built by
 // scripts/console-model/build.mjs) and gives access to its modules by name.
-// Used by the landing hero (console-stage.js) and the poster renders
-// (scripts/console-model/posters.mjs), so both look the same.
+// Used by the poster renders (scripts/console-model/posters.mjs).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
