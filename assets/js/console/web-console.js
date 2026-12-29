@@ -29,10 +29,14 @@ export async function createConsole({ base, screen, onFrame = () => {}, onPower 
   let game = null;
   let starting = null;
   let screenOn = true;
+  let quiet = false;
 
   // Browsers start sound only inside a tap or key handler (Safari only on the finger going up), and SDL makes
   // its AudioContext when a module starts, so wake every module's sound on each one. A call can stop it too.
   const resumeSound = () => {
+    if (quiet) {
+      return;
+    }
     for (const module of [os, game]) {
       const context = module?.SDL2?.audioContext;
       if (context && context.state !== 'running') {
@@ -203,6 +207,17 @@ export async function createConsole({ base, screen, onFrame = () => {}, onPower 
     },
     get asleep() {
       return power.asleep;
+    },
+    /** Silence the console, for a page where something else plays too. */
+    mute(on) {
+      quiet = on;
+      for (const module of [os, game]) {
+        const context = module?.SDL2?.audioContext;
+        if (context && on) {
+          context.suspend();
+        }
+      }
+      resumeSound();
     },
   };
 }
