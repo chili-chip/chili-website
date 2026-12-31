@@ -394,7 +394,7 @@ export async function createStage({ product, canvas, screenCanvas, modelUrl, lab
 }
 
 /** Swap the materials of a key for its light, and back. */
-function lightUp(part, colour, level) {
+export function lightUp(part, colour, level) {
   part.object.traverse((mesh) => {
     if (!mesh.isMesh) {
       return;
@@ -412,7 +412,7 @@ function lightUp(part, colour, level) {
 }
 
 /** Put the material on the screen part, over its whole face. The GLB may come without UVs. */
-function fillScreen(part, material) {
+export function fillScreen(part, material) {
   part.traverse((mesh) => {
     if (!mesh.isMesh) {
       return;

@@ -1,0 +1,22 @@
+{{/* Consent for the visit statistics: README "Visit statistics".
+  Hidden until assets/js/consent/main.js shows it and moves both parts to their place:
+  the banner after the skip link, the button next to "privacy" in the footer menu. */}}
+<button type="button" class="cc-consent-open" data-consent-open hidden>visit statistics</button>
+<section class="cc-consent" role="region" aria-labelledby="cc-consent-title" data-consent-banner hidden>
+  <h2 id="cc-consent-title" tabindex="-1" data-first="Can we count your visit?" data-again="Visit statistics">Can we count your visit?</h2>
+  <p class="cc-consent-now" data-consent-now hidden>
+    <span>Your answer: <strong data-consent-answer></strong></span>
+    <button type="button" class="cc-consent-close" data-consent-close>Close</button>
+  </p>
+  <p>
+    We use Cloudflare Web Analytics to see which pages people open and which sites send them here. No ads, no tracking cookies.
+    <span data-consent-hint>You can change your answer in the footer at any time.</span>
+    <a href="{{ relref . "/privacy" }}">Privacy</a>
+  </p>
+  <div class="cc-consent-actions">
+    <button type="button" data-consent-choice="refused">No thanks</button>
+    <button type="button" data-consent-choice="allowed">Allow</button>
+  </div>
+</section>
+{{ $consent := resources.Get "js/consent/main.js" | js.Build (dict "minify" true "format" "iife") | fingerprint "sha512" }}
+<script defer src="{{ $consent.RelPermalink }}" integrity="{{ $consent.Data.Integrity }}"></script>

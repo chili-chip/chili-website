@@ -4,9 +4,9 @@ Source of [chilichip.eu](https://chilichip.eu): the blog, the docs and the game 
 
 ## Requirements
 
-- **Hugo extended 0.167.0.** CI builds with 0.167.0 (`.github/workflows/pages.yml`). The lower bound comes from `config/_default/module.toml` (`min = "0.167.0"`), the upper bound from the pinned Blowfish theme v3.9.0 (`max = "0.167.0"` in `themes/blowfish/config.toml`); outside that range Hugo warns that the theme is not compatible. Newer Hugo releases build the site too, but wait for a Blowfish release that supports them before moving CI. Get it from the [Hugo releases page](https://github.com/gohugoio/hugo/releases) (`hugo_extended_0.167.0_*`), or see [Install Hugo](https://gohugo.io/installation/). Check with `hugo version`: the output must contain `+extended`.
+- **Hugo 0.172.3.** CI builds with 0.172.3 (`.github/workflows/pages.yml`). The lower bound comes from `config/_default/module.toml` (`min = "0.169.0"`), the upper bound from the pinned Blowfish theme v3.13.0 (`max = "0.172.3"` in `themes/blowfish/config.toml`); outside that range Hugo warns that the theme is not compatible, and an older Hugo fails to build it. A Dependabot update of the theme can need a newer Hugo: raise both in the same pull request. Get it from the [Hugo releases page](https://github.com/gohugoio/hugo/releases) (`hugo_0.172.3_*`; in this version the `hugo_extended_*` file is the same archive, and `hugo version` no longer prints `+extended`), or see [Install Hugo](https://gohugo.io/installation/).
 - **Git**, to fetch the theme submodule.
-- **Node.js 26 with npm 12** (as CI: `npm install --global npm@12`; CI takes the exact version from `ci/npm/package-lock.json`, which Dependabot keeps current). `npm ci` installs three.js, which Hugo bundles into the 3D console on the landing page (`assets/js/console-stage.js`), and the tools that build the console model. Without it the build fails.
+- **Node.js 26 with npm 12** (as CI: `npm install --global npm@12`; CI takes the exact version from `ci/npm/package-lock.json`, which Dependabot keeps current). `npm ci` installs three.js, which Hugo bundles into the 3D devices on the landing page and the product pages, and the tools that build the console model. Without it the build fails. `.npmrc` sets `min-release-age=7`: `npm install` skips versions published less than 7 days ago, as Dependabot does, and `npm ci` is not affected. For an urgent security fix run `npm install <package> --min-release-age=0`.
 
 ## Run locally
 
@@ -32,10 +32,12 @@ If the build fails with a theme error, the submodule is missing or out of date: 
 
 | Path | What lives there |
 | --- | --- |
-| `content/_index.md` | The landing page copy (hero, stats, products, steps, section titles) in its front matter. The page itself is `layouts/partials/home/custom.html`, styled by `assets/css/custom.css`; its games and blog posts come from `content/games/` and `content/posts/`. |
+| `content/_index.md` | The landing page copy in its front matter: first screen, the three devices, sizes, section titles. Its games and blog posts come from `content/games/` and `content/posts/`. See [Landing page](#landing-page). |
 | `content/posts/<slug>/index.md` | Blog posts. Images sit next to `index.md` in the same folder (`featured.png` is the cover). Set `authors: ["<id>"]` in the front matter; ids are files in `data/authors/`. Always name a person: the site-wide "chilichip" author box is off (`showAuthor = false` in `params.toml`), so a post without `authors` has no byline. Set `ai: [...]` to what generative AI made or helped make (`art`, `sound`, `text`, `code`); a post with any of them shows *Written with AI help, edited by …* under its title, linked to the [How we use AI](content/ai/index.md) page (`layouts/partials/ai-use-note.html`). Leave it empty when no AI was used. |
 | `content/docs/` | Documentation: the `/docs/` hub page, which links the MkDocs sites (console SDK, game SDK, creator, CLI, citsy), and the console pages in `vgc-zero/` (they set `authors` like posts). |
 | `content/about/index.md` | The About page: who we are and a short bio per team member. Linked from the top menu and the footer (`menus.en.toml`). Team members are cards made with the `team` and `team-member` shortcodes; add a new one there and in `data/authors/`. Pass `image="img/authors/<id>.jpg"` to show a photo instead of initials. |
+| `content/privacy/index.md` | The Privacy page: what the visit statistics collect. Linked from the footer. Change it together with [Visit statistics](#visit-statistics). |
+| `content/credits/index.md` | The Credits page: the people and projects behind the open source software, fonts, music and art we use. Linked from the footer. Add a row when a project starts using someone else's work. |
 | `content/music-player/index.md` | The music player landing page. All copy, specs and the project status are in its front matter; see [Music player page](#music-player-page). |
 | `content/sequencer/index.md` | The sequencer landing page, made the same way; see [Sequencer page](#sequencer-page). |
 | `content/games/<game>/index.md` | One page per game. Set `authors: ["<id>"]` like on posts; it shows an author box and lists the game on the author's page. The playable web build is embedded with the `game-iframe` shortcode (below). |
@@ -58,9 +60,38 @@ Embed a game (its web build is usually hosted on GitHub Pages of the game's repo
 {{< game-iframe url="https://snek-game.chilichip.eu/" width="600" height="600" title="Snek" >}}
 ```
 
+## Landing page
+
+`/` shows all three devices: the console, the sequencer and the music player. They are in one 3D view that stays on the screen while the page scrolls under it. Each device flies to the place the page keeps for it. Visitors can turn the devices and press their keys, and the real software runs.
+
+![The landing page](assets/img/social.jpg)
+
+| File | What it does |
+| --- | --- |
+| `content/_index.md` | All copy. `devices` holds the name, text, facts and size in mm of each device. |
+| `layouts/partials/home/custom.html` | The page. `slot.html` next to it is the place of one device. |
+| `assets/css/home.css` | Styles, on top of `product-page.css`. Move or resize a `.hm-slot` here and the 3D device follows. |
+| `assets/js/home/stage.js` | The 3D view: loads the models, turns them, finds the key under a finger. |
+| `assets/js/home/place.js` | Where a device is between two places. Tested by `place.test.mjs`. |
+| `assets/js/home/index.js` | Screens, sound and buttons. Only one device plays at a time, and all go quiet when they are out of view. |
+| `static/home/` | Recorded screens, from `npm run home:screens`. |
+| `assets/img/home/` | Still pictures of the devices, from `npm run home:stills` (needs `npm run dev`). Shown until the 3D is ready and when WebGL is off. |
+
+```mermaid
+flowchart LR
+  open[Page opens] --> models[Three models, 0.8 MB]
+  open --> loop[Sequencer firmware, 78 KB,<br>runs without sound]
+  open --> clips[Recorded screens of the<br>console and the player]
+  press((Key press)) -->|sequencer| sound[Sound on]
+  press -->|console| os[chili OS and games load]
+  press -->|music player| jam[Player firmware and songs load]
+```
+
+The console and the music player load their real software only when someone uses them, because it is several MB.
+
 ## Console 3D model
 
-The 3D console on the landing page (and the coming console page, [#127](https://github.com/chili-chip/chili-website/issues/127)) is built from a released board of [vgc-zero-hardware](https://github.com/chili-chip/vgc-zero-hardware). Nobody edits it by hand.
+`static/models/console.glb` is the bare board of the console. No page shows it now: the landing page and `/console/` use the console in its case ([Console page](#console-page)). It is built from a released board of [vgc-zero-hardware](https://github.com/chili-chip/vgc-zero-hardware). Nobody edits it by hand.
 
 ```sh
 npm run model:build -- v3.0.0   # a release tag, never a branch
@@ -97,7 +128,7 @@ Node names in the model:
 | `battery` | LiPo battery | BT1 |
 | `board` | main board and small parts | |
 
-The model has no normals; the page uses flat shading. The hero budget is 600 KB (v3.0.0: 345 KB, from a 12 MB KiCad export). `npm test` fails if a module is missing or the file is over budget.
+The model has no normals; the page uses flat shading. The budget is 600 KB (v3.0.0: 345 KB, from a 12 MB KiCad export). `npm test` fails if a module is missing or the file is over budget.
 
 ## Product pages
 
@@ -263,7 +294,7 @@ The firmware decides what each key does. The page differs in one thing: a tap on
 
 ## Deploy
 
-`.github/workflows/pages.yml` builds the site with Hugo 0.167.0 extended and deploys it to the `chili-website` Cloudflare Pages project with [Direct Upload](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/) (`cloudflare/wrangler-action`). `chilichip.eu` is the project's custom domain.
+`.github/workflows/pages.yml` builds the site with Hugo 0.172.3 and deploys it to the `chili-website` Cloudflare Pages project with [Direct Upload](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/) (`cloudflare/wrangler-action`). `chilichip.eu` is the project's custom domain.
 
 | Event | What happens | URL |
 | --- | --- | --- |
@@ -291,6 +322,20 @@ Images are served as they are (`disableImageOptimization` in `config/_default/pa
 3. `chilichip.eu` is added under **Workers & Pages > chili-website > Custom domains** in the Cloudflare dashboard. Cloudflare manages its DNS record.
 
 The site moved from GitHub Pages in [#69](https://github.com/chili-chip/chili-website/issues/69).
+
+## Visit statistics
+
+[Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/) counts the visits. The script loads only after the visitor chooses **Allow** in the consent banner; **visit statistics** in the footer reopens it.
+
+| Part | Where |
+| --- | --- |
+| Choice, six-month expiry, production hosts only | `assets/js/consent/consent.js` (tests next to it) |
+| Banner and footer button | `layouts/partials/extend-footer.html`, `assets/js/consent/main.js`, `.cc-consent` in `assets/css/custom.css` |
+
+**Cloudflare must not add the script itself**, because that would skip the question. In Web Analytics the `chilichip.eu` site stays on *Enable with JS Snippet installation* ([options](https://developers.cloudflare.com/web-analytics/get-started/)). To check: `curl https://chilichip.eu` must not contain `cloudflareinsights`.
+
+- **Where to look:** Cloudflare dashboard > **Analytics & Logs > Web Analytics** > `chilichip.eu`. Visits, pages, referring sites, countries, up to six months back. Only visitors who said yes are there. The platform reports to the same site, so filter by **Host**. The docs and games on subdomains have no banner and are not counted.
+- **No UTM.** Cloudflare does not log query strings, so `?utm_source=…` is not visible. Use the referring site instead.
 
 ## Updating the theme
 

@@ -1,8 +1,27 @@
 [[main]]
-identifier = "vgc-zero"
+identifier = "devices"
+name = "devices"
+url = "/#devices"
+weight = 1
+
+[[main]]
+identifier = "console-page"
 name = "console"
 pageRef = "console"
+parent = "devices"
 weight = 1
+
+[[main]]
+name = "chili loop"
+pageRef = "sequencer"
+parent = "devices"
+weight = 2
+
+[[main]]
+name = "chili jam"
+pageRef = "music-player"
+parent = "devices"
+weight = 3
 
 [[main]]
 name = "games"
@@ -101,6 +120,16 @@ weight = 5
 [[footer]]
 name = "how we use ai"
 pageRef = "ai"
+weight = 6
+
+[[footer]]
+name = "privacy"
+pageRef = "privacy"
+weight = 6
+
+[[footer]]
+name = "credits"
+pageRef = "credits"
 weight = 6
 
 [[footer]]

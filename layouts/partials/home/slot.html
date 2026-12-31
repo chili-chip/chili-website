@@ -1,0 +1,9 @@
+{{/* The place of a 3D device on the landing page. Pass "device" from content/_index.md and "pose": hero, chapter or size.
+  The picture shows until the 3D view is ready, and stays when WebGL is unavailable. */}}
+{{ $d := .device }}
+<div class="hm-slot" data-slot="{{ $d.device }}" data-pose="{{ .pose }}" style="--w: {{ $d.width }}; --h: {{ $d.height }}">
+  {{ with resources.Get (printf "img/home/%s.png" $d.device) }}
+    {{ $img := .Resize "900x webp q85" }}
+    <img class="nozoom" src="{{ $img.RelPermalink }}" width="{{ $img.Width }}" height="{{ $img.Height }}" alt="{{ if eq $.pose "size" }}{{ else }}{{ $d.alt }}{{ end }}" {{ if ne $.pose "hero" }}loading="lazy"{{ end }}>
+  {{ end }}
+</div>
