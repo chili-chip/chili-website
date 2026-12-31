@@ -65,7 +65,7 @@ function crossShape(cx, cy, span, arm, r = 0.8, asHole = false) {
   return p;
 }
 
-function extrude(shape, depth, bevel = 0, segs = 4, bevelT = bevel) {
+export function extrude(shape, depth, bevel = 0, segs = 4, bevelT = bevel) {
   const g = new THREE.ExtrudeGeometry(shape, {
     depth: Math.max(depth, 0.01), bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevelT,
     bevelSegments: Math.min(segs, 3), curveSegments: 12, // fewer than the renders (48, 4-5) for a light web model
@@ -81,7 +81,7 @@ export function plastic(color, rough = 0.55, opts = {}) {
   if (!matCache[k]) matCache[k] = new THREE.MeshPhysicalMaterial({ color, roughness: rough, metalness: 0, clearcoat: opts.clearcoat ?? 0.15, clearcoatRoughness: 0.6, ...opts });
   return matCache[k];
 }
-const metal = (color, rough = 0.35) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 1 });
+export const metal = (color, rough = 0.35) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 1 });
 
 // ---------- screen texture (a small pixel-art game) ----------
 let screenTex = null;
@@ -233,7 +233,10 @@ function screwHead(x, y, z, flip = false, nylon = false) {
   const slot = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.35, 0.5), new THREE.MeshStandardMaterial({ color: 0x222222 }));
   slot.position.set(x, y, z + (flip ? -0.2 : 0.2));
   const s2 = slot.clone(); s2.rotation.z = Math.PI / 2;
-  const g = new THREE.Group(); g.add(m, slot, s2); return g;
+  // M2 shaft into the boss
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 6, 16), metal(0x9a9a9e, 0.4));
+  shaft.rotation.x = Math.PI / 2; shaft.position.set(x, y, z + (flip ? 3.3 : -3.3));
+  const g = new THREE.Group(); g.add(m, slot, s2, shaft); return g;
 }
 
 // ---------- the bare board (for the sandwich option and exploded views) ----------
@@ -407,7 +410,7 @@ const FRONT = 7.2, BACK = -8.6; // 5 mm battery (502540) behind the 1.6 mm board
 // A. Slab: tight two-part shell, square-ish corners, the brand's one cut corner,
 // an 8 mm chin below the board, and the keyring tunnel at the bottom-back edge.
 function slab(o = {}) {
-  const W = 54, H = 96, CY = 44 - H / 2, R = 3, CUT = 7, b = 0.9;
+  const W = 54, H = 96, CY = 44 - H / 2, R = 3, CUT = 3, b = 0.9; // 2026-12-26 (Kacper): 3 mm cut, was 7, so the board corner stays inside
   const front = o.front ?? COL.chili, back = o.back ?? COL.ink;
   const grp = new THREE.Group(); const parts = {};
   const split = -1.0; // seam just behind the board
@@ -444,15 +447,20 @@ function slab(o = {}) {
   grp.userData.key = ko.K;
   // back details: speaker grille, screws, label
   const bz = BACK - 0.02;
-  parts.back.add(grille(6, -30, bz, 5, 4, 2.6, 0.7));
   // 2026-12-11 (Kacper): 3 screws: top-left, bottom-left, bottom-right (the keyring boss). No screw in the cut top-right
   // corner, which is also the antenna corner: a reusable plastic latch holds it (inside, not modelled), no metal near the RM2.
   const yb = CY - H / 2;
+  // sound holes in the bottom edge, under the speaker that stands on its edge in the chin
+  for (const z of [-3.4, -5.6]) for (let i = -2; i <= 2; i++) {
+    const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.3, 16), new THREE.MeshStandardMaterial({ color: 0x0d0b0b, roughness: 1 }));
+    hole.position.set(i * 2.6 + (z < -4 ? 1.3 : 0), yb - 0.02, z); parts.back.add(hole);
+  }
   const screws = [[-W / 2 + 4.5, 44 - 4.5], [-W / 2 + 4.5, yb + 4.5], [W / 2 - KEY_SCREW, yb + KEY_SCREW]];
-  for (const [x, y, kind] of screws) parts.back.add(screwHead(x, y, BACK - 0.25, true, kind === 'nylon'));
+  parts.screws = new THREE.Group();
+  for (const [x, y, kind] of screws) parts.screws.add(screwHead(x, y, BACK - 0.25, true, kind === 'nylon'));
   const bl = decal(labelTexture('chilichip', '#ff3030', 'console'), 22, 5.5); bl.rotation.y = Math.PI; bl.position.set(0, 8, bz - 0.02); parts.back.add(bl);
   parts.back.add(usbPort(USB_X, 44, -4.0));
-  grp.add(parts.back, parts.front);
+  grp.add(parts.back, parts.front, parts.screws);
   Object.assign(grp.userData, { parts, dims: [W, H, FRONT - BACK] });
   return grp;
 }

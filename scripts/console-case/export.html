@@ -2,16 +2,18 @@
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
 </head><body>
 <script type="module">
-// Builds the Slab from scene.js and exports it with the part names the page needs (see export.mjs).
+// Builds the Slab from scene.js round the real board (board.glb) and exports it with the part names the page needs (see export.mjs).
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { BTN, build, bareBoard } from './scene.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { BAT_T, BIG_SCREEN, BTN, P, build, extrude, metal, plastic, rrect } from './scene.js';
 
 const material = (name, from) => Object.assign(from.clone(), { name });
 
 window.exportCase = async () => {
   const slab = build('slab');
-  const { front, back } = slab.userData.parts;
+  const { front, back, screws } = slab.userData.parts;
   const [frontBody, floor, screenGroup, caps, pipe, label] = front.children;
   const [glass, active] = screenGroup.children;
   const [a, b, x, y, cross, dimple, start, select] = caps.children;
@@ -23,7 +25,7 @@ window.exportCase = async () => {
   const shellFront = new THREE.Group();
   shellFront.name = 'shell_front';
   frontBody.material = material('shell', frontBody.material);
-  shellFront.add(frontBody, floor, glass, pipe, label);
+  shellFront.add(frontBody, floor, pipe, label);
 
   const screen = new THREE.Mesh(active.geometry, new THREE.MeshBasicMaterial({ color: 0x000000, name: 'screen' }));
   screen.name = 'screen';
@@ -63,16 +65,154 @@ window.exportCase = async () => {
     keys.push(mesh);
   }
 
-  const board = bareBoard({ withPanel: false });
-  board.name = 'board';
   back.name = 'shell_back';
   back.children[0].material = material('back', back.children[0].material);
+  screws.name = 'screws';
 
-  root.add(shellFront, screen, ...keys, board, back);
+  const board = await realBoard();
+  const display = displayModule(glass);
+  root.add(shellFront, screen, display, ...keys, rubberPads(), board, battery(), speaker(), back, screws);
   const scene = new THREE.Scene();
   scene.add(root);
   const glb = await new GLTFExporter().parseAsync(scene, { binary: true });
   return btoa(Array.from(new Uint8Array(glb), (c) => String.fromCharCode(c)).join(''));
 };
+
+// The all-in-one board from KiCad (board.mjs). Each part lifts off its side of the board when the model
+// opens, the parts in the middle furthest, so the board opens like a dome.
+// Not fitted on the launch console (Kacper, 2026-12-26): motion sensor, rumble, clock and radio. R61-R63 stay: I2C pull-ups
+const NOT_FITTED = ['U8', 'U9', 'U10', 'M1', 'C60', 'C61', 'C62', 'C63', 'C64', 'C65', 'C66', 'R60', 'U7', 'C50', 'C51', 'R50', 'R51'];
+
+async function realBoard() {
+  const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/board.glb');
+  const board = new THREE.Group();
+  board.name = 'board';
+  board.add(...scene.getObjectByName('pcb').parent.children.filter((part) => !NOT_FITTED.includes(part.name)));
+  const centre = (object) => new THREE.Box3().setFromObject(object).getCenter(new THREE.Vector3());
+  const far = Math.hypot(25, 41.95);
+  for (const part of board.children) {
+    if (part.name === 'pcb') continue;
+    delete part.userData.name;
+    const { x, y, z } = centre(part);
+    const side = z > -0.8 ? 1 : -1;
+    part.userData.open = side * Math.round((7 + 10 * (1 - Math.hypot(x, y) / far)) * 10) / 10;
+  }
+  return board;
+}
+
+// ER-TFT020-3: the glass on a steel backlight frame, and its flex cable folded under to J3
+function displayModule(glass) {
+  const display = new THREE.Group();
+  display.name = 'display';
+  const [cx, cy] = BIG_SCREEN.c;
+  const [w, h] = BIG_SCREEN.panel;
+  const bottom = glass.position.z - 0.7; // underside of the glass
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(w, h, 1.2), metal(0xb8bcc2, 0.45));
+  frame.position.set(cx, cy, bottom - 0.6);
+  const flexMaterial = new THREE.MeshStandardMaterial({ color: 0xc98a2b, roughness: 0.5, side: THREE.DoubleSide });
+  const [jx, jy] = P(15.55, 17.5); // J3
+  const under = bottom - 1.25;
+  const left = cx - w / 2;
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(jx + 1 - left, 8, 0.12), flexMaterial);
+  tail.position.set((left + jx + 1) / 2, jy, under);
+  const bend = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 8, 16, 1, true, Math.PI, Math.PI), flexMaterial);
+  bend.position.set(left, jy, under + 0.95);
+  const drop = new THREE.Mesh(new THREE.BoxGeometry(0.12, 8, under - 1), flexMaterial);
+  drop.position.set(jx + 1, jy, (under + 1) / 2);
+  display.add(glass, frame, tail, bend, drop);
+  return display;
+}
+
+// The soft silicone pads between the caps and the contacts on the board
+function rubberPads() {
+  const pads = new THREE.Group();
+  pads.name = 'pads';
+  const silicone = plastic(0x8d8a86, 0.85, { clearcoat: 0, transparent: true, opacity: 0.92 });
+  const dome = (x, y, r) => {
+    const g = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(r, r + 0.8, 1.4, 20), silicone);
+    base.rotation.x = Math.PI / 2;
+    base.position.set(x, y, 1.6);
+    const nub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.6, r * 0.7, 1.2, 16), silicone);
+    nub.rotation.x = Math.PI / 2;
+    nub.position.set(x, y, 2.9);
+    g.add(base, nub);
+    return g;
+  };
+  const sheet = (shape, z = 0.3) => {
+    const mesh = new THREE.Mesh(extrude(shape, 0.6), silicone);
+    mesh.position.z = z;
+    return mesh;
+  };
+  const [dx, dy] = BTN.dpad;
+  const cross = new THREE.Shape();
+  const a = 4, b = 12;
+  cross.moveTo(dx - a, dy - b).lineTo(dx + a, dy - b).lineTo(dx + a, dy - a).lineTo(dx + b, dy - a).lineTo(dx + b, dy + a)
+    .lineTo(dx + a, dy + a).lineTo(dx + a, dy + b).lineTo(dx - a, dy + b).lineTo(dx - a, dy + a).lineTo(dx - b, dy + a)
+    .lineTo(dx - b, dy - a).lineTo(dx - a, dy - a).closePath();
+  pads.add(sheet(cross));
+  for (const [ox, oy] of [[0, 8], [0, -8], [-8, 0], [8, 0]]) pads.add(dome(dx + ox, dy + oy, 2.6));
+  const ring = (x, y, r) => sheet(new THREE.Shape().absarc(x, y, r, 0, Math.PI * 2));
+  for (const k of ['a', 'b', 'x', 'y']) pads.add(ring(...BTN[k], 5.2), dome(...BTN[k], 3.4));
+  for (const k of ['start', 'select']) {
+    const pill = new THREE.Mesh(extrude(rrect(7.4, 4.4, 2.2), 0.6), silicone);
+    pill.position.set(...BTN[k], 0.3);
+    pill.rotation.z = 0.35;
+    pads.add(pill, dome(...BTN[k], 1.5));
+  }
+  return pads;
+}
+
+// LiPo 502540 behind the board, with its lead to J2
+function battery() {
+  const group = new THREE.Group();
+  group.name = 'battery';
+  const [bx, by] = P(21.8, 70.7);
+  const back = -1.6 - 0.6; // the board's back face, less a gap for the parts
+  const cell = new THREE.Mesh(extrude(rrect(40, 25, 2), BAT_T - 1.2, 0.6, 1), metal(0xc9cbcf, 0.35));
+  cell.position.set(bx, by, back - BAT_T + 0.6);
+  const sticker = new THREE.Mesh(new THREE.PlaneGeometry(30, 18), new THREE.MeshStandardMaterial({ color: 0x1b4fa0, roughness: 0.7 }));
+  sticker.rotation.y = Math.PI;
+  sticker.position.set(bx - 2, by, back - BAT_T - 0.02);
+  group.add(cell, sticker, lead([[bx + 20, by + 9, back - 2.5], [bx + 23, by + 9, back - 2], [P(46.5, 62)[0] - 1.5, P(46.5, 62)[1], -2.6]], [0xd02a2a, 0x151515]));
+  group.add(plug(...P(46.5, 62)));
+  return group;
+}
+
+// 15 x 11 x 3 mm speaker (as in Chili Loop), standing on its edge in the chin, sound out of the bottom edge
+function speaker() {
+  const group = new THREE.Group();
+  group.name = 'speaker';
+  const y = -48.9, z = -1.9; // centre: below the board, 3 mm deep in y, 11 mm in z
+  const box = new THREE.Mesh(new THREE.BoxGeometry(15, 2.6, 11), plastic(0x2b2a2c, 0.6));
+  box.position.set(0, y + 0.2, z);
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(4, 4.4, 0.3, 20), plastic(0x6b6e73, 0.8, { clearcoat: 0 }));
+  cone.position.set(0, y - 1.25, z); // the membrane faces the holes in the bottom edge
+  const magnet = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.5, 20), metal(0xc2c5ca, 0.3));
+  magnet.position.set(0, y + 1.6, z);
+  group.add(box, cone, magnet);
+  const [jx, jy] = P(44.5, 51); // J4
+  group.add(lead([[7.5, y + 1, z - 3], [17.8, -43, -3.2], [17.8, -14, -2.8], [jx - 1.5, jy, -2.6]], [0xd02a2a, 0x151515]));
+  group.add(plug(jx, jy));
+  return group;
+}
+
+// Two thin wires along a path, side by side
+function lead(points, colours) {
+  const wires = new THREE.Group();
+  colours.forEach((colour, i) => {
+    const path = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y + (i - 0.5) * 0.9, z)));
+    wires.add(new THREE.Mesh(new THREE.TubeGeometry(path, 16, 0.4, 5), plastic(colour, 0.5)));
+  });
+  return wires;
+}
+
+// PicoBlade plug, in the board connector at (x, y)
+function plug(x, y) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(2.6, 4.2, 2.4), plastic(0xefe9dc, 0.6));
+  mesh.position.set(x - 1, y, -2.9);
+  return mesh;
+}
+
 window.ready = true;
 </script></body></html>

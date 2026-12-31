@@ -21,7 +21,7 @@ const PUSH_AFTER_MS = 400;
  *   poses: turn of the model in radians and `fit`, the space in mm (width, height) that must stay in view.
  *     The first pose sways. `open: 1` opens the model, `lift` moves it up in mm, `hide` lists parts to leave out.
  *   open: how far each part moves along the model's depth when it opens, in mm. Keys move
- *     by `keys`, or with shell_front.
+ *     by `keys`, or with shell_front. A node can also carry its own distance in the GLB, as extras.open.
  *   colours: material colours per choice.
  *   key: pattern for the names of the key nodes. Keep it strict, three.js names their child meshes key_x_1.
  *   controls: other parts that can be used, as part name to key. The key "wheel" turns.
@@ -63,10 +63,10 @@ export async function createStage({ product, canvas, screenCanvas, modelUrl, lab
   const materials = {};
   model.updateMatrixWorld(true);
   gltf.scene.traverse((object) => {
-    if (object.name in product.open || product.key.test(object.name)) {
+    if (object.name in product.open || 'open' in object.userData || product.key.test(object.name)) {
       // Parts move in their parent's units, whatever scale the export used
       const unit = object.parent.getWorldScale(new THREE.Vector3()).z;
-      parts[object.name] = { object, home: object.position.z, unit, side: object.position.x, height: object.position.y, push: 0, down: false };
+      parts[object.name] = { object, home: object.position.z, unit, side: object.position.x, height: object.position.y, push: 0, down: false, open: object.userData.open };
     }
     if (object.isMesh) {
       const { material } = object;
@@ -77,7 +77,7 @@ export async function createStage({ product, canvas, screenCanvas, modelUrl, lab
       }
     }
   });
-  const openBy = (name) => product.open[name] ?? product.open.keys ?? product.open.shell_front;
+  const openBy = (name) => product.open[name] ?? parts[name].open ?? product.open.keys ?? product.open.shell_front;
 
   const texture = new THREE.CanvasTexture(screenCanvas);
   texture.colorSpace = THREE.SRGBColorSpace;
